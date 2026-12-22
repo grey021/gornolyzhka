@@ -1,0 +1,14 @@
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/README.md
+!/cover.jpg
+!/js/
+!/vendor/
+!/data/
+!/tex/
+/data/*.f32
+/data/*.rgba
+/data/*.bin
+/tex/*.png
