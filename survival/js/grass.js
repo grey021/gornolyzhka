@@ -1,7 +1,7 @@
 // Трава у ног: пучки на сетке вокруг камеры, густота из масок (нет на снегу, в густом лесу, на скалах и в воде), качается на ветру
 import * as THREE from 'three';
-import { Q as QL } from './quality.js';
-import { mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT } from './common.js';
+import { Q as QL } from './quality.js?v=64290685';
+import { mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT } from './common.js?v=64290685';
 export function makeGrass(scene) {
   const NB = 7, P = [], UV = [], I = []; // пучок: NB травинок по 4 вершины в высоту
   for (let b = 0; b < NB; b++) { const a = b / NB * 6.283 + b * 1.7, r = .03 + .09 * ((b * 37) % 7) / 7, x = Math.cos(a) * r, z = Math.sin(a) * r, w = .022 + .01 * (b % 3), dx = Math.cos(a + 1.57) * w, dz = Math.sin(a + 1.57) * w, lean = .18 + .12 * (b % 2), base = P.length / 3;

@@ -1,11 +1,11 @@
 // Ели из горнолыжки: меш вблизи, импосторы вдаль. Лес подгружается кусками вокруг игрока, деревья можно рубить
 import * as THREE from 'three';
-import { U, SUN, mat, rng, ss, lerp, vnoise, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js';
-import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js';
+import { U, SUN, mat, rng, ss, lerp, vnoise, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js?v=64290685';
+import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js?v=64290685';
 const VARS = [{ H: 17, W: 2.75, wh: .36, seed: 3, top: 1.05 }, { H: 14, W: 1.9, wh: .33, seed: 11, top: .9 }, { H: 6.5, W: 1.55, wh: .24, seed: 23, top: .85 }, { H: 15, W: 2.6, seed: 31, birch: 1 }];
 const AZ = 12, TW = 192, TH = 384; // импосторы: 12 азимутов × 2 возвышения × (снег, лето) у елей, береза — только лето
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-import { Q as QL } from './quality.js';
+import { Q as QL } from './quality.js?v=64290685';
 export const CH = 128, TREE_R = QL.treeR; // размер куска леса, дальность импосторов
 
 function buildTree(o, lod) { const R = rng(o.seed), P = [], Nn = [], T = [], A = [], I = []; const H = o.H;

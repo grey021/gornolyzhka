@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { U, SUN } from './common.js';
-import { Q as QL } from './quality.js';
+import { U, SUN } from './common.js?v=64290685';
+import { Q as QL } from './quality.js?v=64290685';
 export function makeShadows(renderer) {
   const S = [QL.shadow, QL.shadow, QL.shadow], uL = { value: new THREE.Matrix4() }, uLP = { value: 0 };
   const rts = S.map(s => { const r = new THREE.WebGLRenderTarget(s, s, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const d = new THREE.DepthTexture(s, s, THREE.FloatType); d.compareFunction = THREE.GreaterEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; r.depthTexture = d; return r; });

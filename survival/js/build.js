@@ -1,8 +1,8 @@
 // Стройка: бревенчатые детали на сетке 3 м, привязка к краям и уровням, столкновения, призрак-превью
 import * as THREE from 'three';
-import { mat, GLSL_COMMON, GLSL_VOUT } from './common.js';
-import { hAt } from './terrain.js';
-import { Builder, M, T, pool, propMat } from './mesh.js';
+import { mat, GLSL_COMMON, GLSL_VOUT } from './common.js?v=64290685';
+import { hAt } from './terrain.js?v=64290685';
+import { Builder, M, T, pool, propMat } from './mesh.js?v=64290685';
 export const CELL = 3, WALL_H = 3, LOG = .17;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const WD = [M.WOOD, .75, 0, 0], BARK = [.95, .82, .66], PLANK = [1.15, .95, .72];

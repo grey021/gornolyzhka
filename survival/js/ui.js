@@ -1,6 +1,6 @@
 // Интерфейс: меню, полоски, панель предметов, крафт, сундук, подсказки
-import { ITEMS, RECIPES, HOT, SLOTS, canCraft } from './game.js';
-import { QUALS, RESS, GFX } from './quality.js';
+import { ITEMS, RECIPES, HOT, SLOTS, canCraft } from './game.js?v=64290685';
+import { QUALS, RESS, GFX } from './quality.js?v=64290685';
 const RECIPE_GROUPS = [['Инструменты и оружие', ['axe', 'pick', 'club', 'spear', 'bow', 'arrow', 'bonesword', 'torch']], ['Постройки', ['foundation', 'wall', 'doorway', 'window', 'door', 'floor', 'roof', 'stairs', 'stakes']], ['Обиход', ['campfire', 'chest', 'bed', 'bandage']]];
 export function makeUI(h) {
   const st = document.createElement('style'); st.textContent = `
