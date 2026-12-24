@@ -1,5 +1,5 @@
 // Рельеф мира 11.6 × 11.6 км: высоты, вода, маски (CPU + GPU), кольца геометрии вокруг камеры, дальние горы
-import { bin, bin16 } from './net.js';
+import { bin, bin16, CFG, P } from './net.js';
 import * as THREE from 'three';
 import { U, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
 export let H, W, M, X, F; // высоты, уровень воды, маски (солнце, AO, снег, лес), берег/течение, дальние высоты
@@ -14,7 +14,7 @@ export const sunAt = (x, z) => bil8(M, MN, x, z, 0), snowAt = (x, z) => bil8(M, 
 export const inWorld = (x, z, m = 0) => x > WX0 + m && x < WX1 - m && z > WZ0 + m && z < WZ1 - m;
 
 export async function loadTerrain() {
-  const [h16, w16, m, x, f, fl] = await Promise.all([bin16('data/world.h.gz'), bin16('data/world.w.gz'), bin('data/world.m.gz'), bin('data/world.x.gz'), bin('../data/far.f32.gz'), bin('../data/far.rgba.gz')]);
+  const [h16, w16, m, x, f, fl] = await Promise.all([bin16(P('data/world.h.gz')), bin16(P('data/world.w.gz')), bin(P('data/world.m.gz')), bin(P('data/world.x.gz')), bin(P(CFG.far + 'far.f32.gz')), bin(P(CFG.far + 'far.rgba.gz'))]);
   H = new Float32Array(WN * WN); W = new Float32Array(WN * WN); for (let i = 0; i < WN * WN; i++) { H[i] = h16[i] / 20 - 1000; const w = w16[i]; W[i] = w ? w / 20 - 1000 : -9999; }
   M = new Uint8Array(m); X = new Uint8Array(x); F = new Float32Array(f); const FL = new Uint8Array(fl);
   const hf = THREE.DataUtils.toHalfFloat, grad = (h, n, dx) => { const g = new Uint16Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = j * n + i, a = j * n + Math.max(0, i - 1), b = j * n + Math.min(n - 1, i + 1), c = Math.max(0, j - 1) * n + i, d = Math.min(n - 1, j + 1) * n + i; g[p * 2] = hf((h[b] - h[a]) / (2 * dx)); g[p * 2 + 1] = hf((h[d] - h[c]) / (2 * dx)); } return g; };

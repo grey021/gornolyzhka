@@ -1,5 +1,5 @@
 // Глушь: выживание в горной долине. Сборка мира, игровой цикл, ввод
-import { mark as netMark } from './net.js';
+import { mark as netMark, CFG } from './net.js';
 import * as THREE from 'three';
 import { U, SUN, buildSky, WCX, WCZ } from './common.js';
 import { loadTerrain, makeTerrain, hAt, wAt, snowAt, forestAt, gAt, X as XM, inWorld } from './terrain.js';
@@ -23,9 +23,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, reversedDep
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0, 1); renderer.info.autoReset = false; window.__r = renderer; window.THREE = THREE;
 const gl = renderer.getContext(); ['EXT_color_buffer_float', 'OES_texture_float_linear', 'EXT_float_blend', 'EXT_clip_control'].forEach(e => { if (!gl.getExtension(e)) console.warn('нет расширения', e); });
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .08, 50000), dummy = Object.assign(new THREE.Camera(), { _reversedDepth: true });
-const texL = (f, an = 8) => new Promise((ok, no) => new THREE.TextureLoader().load('../tex/' + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; netMark(f); ok(t); }, undefined, no));
+const texL = (f, an = 8, base = CFG.tex) => new Promise((ok, no) => new THREE.TextureLoader().load(base + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; netMark(f); ok(t); }, undefined, no));
 const dn = makeDayNight(); dn.update(.5, true);
-const [pow, rock, rockA, noise, br, brN, brU, wood, woodA, lf, lfN] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), texL('../survival/tex/leaf.webp', 4), texL('../survival/tex/leaf_n.webp', 4), loadTerrain()]);
+const [pow, rock, rockA, noise, br, brN, brU, wood, woodA, lf, lfN] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), texL('leaf.webp', 4, CFG.stex), texL('leaf_n.webp', 4, CFG.stex), loadTerrain()]);
 U.uPow.value = pow; U.uRock.value = rock; U.uRockA.value = rockA; U.uNoise.value = noise; U.uTreeR.value = TREE_R; initMesh({ wood, woodA });
 const terrain = makeTerrain(scene), water = makeWater(scene), grass = makeGrass(scene), sky = makeSky(scene), post = makePost(renderer), shadows = makeShadows(renderer);
 const trees = await makeTrees(renderer, scene, shadows, br, brN, brU, lf, lfN);
