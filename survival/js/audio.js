@@ -1,0 +1,25 @@
+// Звук синтезируется на лету: ветер, река, птицы, шаги, удары топора, костёр, звери
+export function makeAudio() {
+  const C = new (window.AudioContext || window.webkitAudioContext)(), out = C.createGain(), cp = C.createDynamicsCompressor(); out.gain.value = .8; out.connect(cp); cp.connect(C.destination);
+  const noise = (sec, f) => { const b = C.createBuffer(2, C.sampleRate * sec, C.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let p = 0, q = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (f) { p = p * .985 + w * .015; q = q * .8 + w * .2; d[i] = p * 6 + q * .25; } else d[i] = w; } const n = 4000; for (let i = 0; i < n; i++) d[i] = d[i] * (i / n) + d[d.length - n + i] * (1 - i / n); } return b; };
+  const loop = (buf, type, fr, q) => { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = buf; s.loop = true; s.loopEnd = buf.duration - .1; f.type = type; f.frequency.value = fr; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random()); return { f, g }; };
+  const pink = noise(5, 1), white = noise(3, 0), wind = loop(pink, 'bandpass', 420, .5), river = loop(white, 'bandpass', 1100, .4), river2 = loop(pink, 'lowpass', 500, .7), fire = loop(white, 'highpass', 2500, .5);
+  const set = (p, v, k = .25) => p.setTargetAtTime(v, C.currentTime, k);
+  const burst = (fr, q, vol, dec, type = 'lowpass', buf = pink, t0 = 0) => { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(), t = C.currentTime + t0; s.buffer = buf; f.type = type; f.frequency.setValueAtTime(fr, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, fr * .3), t + dec); f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dec); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2, dec + .05); };
+  const tone = (fr, t0, d, v, type = 'sine', f1) => { const o = C.createOscillator(), g = C.createGain(), t = C.currentTime + t0; o.type = type; o.frequency.setValueAtTime(fr, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05); };
+  let birdT = 2, crack = 0;
+  return { ctx: C, mute(m) { set(out.gain, m ? 0 : .8, .03); },
+    step(surf, run) { const v = run ? .5 : .32; if (surf === 'snow') { burst(900, .7, v * .9, .16, 'bandpass', white); burst(240, 1, v * .5, .12); } else if (surf === 'wood') { burst(300, 3, v * 1.1, .12); burst(1400, 2, v * .3, .05, 'bandpass', white); } else if (surf === 'water') burst(700, .6, v * 1.1, .3, 'bandpass', white); else { burst(1800, .6, v * .4, .09, 'bandpass', white); burst(320, 1, v * .5, .1); } },
+    jump() { burst(500, .8, .2, .12); }, land(k) { burst(260, .8, .4 + k * .3, .25); },
+    chop(ok) { burst(ok ? 420 : 220, 5, 1.1, .18); burst(2200, 3, .4, .08, 'bandpass', white); tone(ok ? 190 : 140, 0, .14, .12, 'triangle', 90); },
+    stone() { burst(1800, 4, .8, .12, 'bandpass', white); tone(900, 0, .08, .08, 'square', 600); },
+    swish() { burst(1500, .7, .25, .2, 'bandpass', white); },
+    pick() { tone(660, 0, .08, .1); tone(990, .06, .1, .07); }, craft() { tone(520, 0, .1, .1); tone(780, .08, .14, .08); tone(1040, .16, .2, .06); },
+    eat() { for (let k = 0; k < 3; k++) burst(1100, 2, .25, .07, 'bandpass', white, k * .14); }, drink() { for (let k = 0; k < 3; k++) tone(300 + Math.random() * 120, k * .16, .12, .09, 'sine', 180); },
+    place() { burst(260, 4, 1, .22); burst(900, 3, .3, .1); }, fall() { burst(140, 1, 1.4, 1.2); burst(600, 1, .6, .9, 'bandpass', white); }, hurt() { tone(220, 0, .25, .15, 'sawtooth', 110); burst(400, 1, .5, .2); },
+    growl(k) { if (k === 'leshak') { tone(70, 0, 1.1, .22, 'sawtooth', 45); burst(180, 2, .5, 1.0); } else if (k === 'boar') { for (let i = 0; i < 3; i++) burst(260, 4, .6, .12, 'bandpass', pink, i * .13); } else { tone(320, 0, .5, .08, 'sawtooth', 260); burst(500, 2, .3, .4); } },
+    howl() { tone(420, 0, 1.6, .06, 'sine', 620); tone(620, 1.5, 1.4, .05, 'sine', 380); }, hit() { burst(320, 2, .8, .18); burst(1900, 2, .3, .1, 'bandpass', white); }, die() { tone(180, 0, .7, .12, 'sawtooth', 60); },
+    update(dt, env) { set(wind.g.gain, .03 + .22 * env.alt + (env.run ? .03 : 0)); set(wind.f.frequency, 300 + 500 * env.alt); set(river.g.gain, .25 * env.river); set(river2.g.gain, .35 * env.river); set(fire.g.gain, .12 * env.fire);
+      if (env.fire > .05) { crack -= dt; if (crack < 0) { crack = Math.random() * .4; burst(3000 + Math.random() * 2000, 3, .25 * env.fire, .03, 'bandpass', white); } }
+      birdT -= dt; if (birdT < 0) { birdT = 2 + Math.random() * 6; if (env.birds > .2) { const f = 2200 + Math.random() * 1800, n = 2 + (Math.random() * 4 | 0); for (let k = 0; k < n; k++) tone(f * (1 + .1 * Math.sin(k)), k * .12, .09, .025 * env.birds, 'sine', f * 1.3); } } } };
+}
