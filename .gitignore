@@ -12,3 +12,4 @@
 /data/*.rgba
 /data/*.bin
 /tex/*.png
+!/survival/
