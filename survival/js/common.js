@@ -4,6 +4,7 @@ const az = 52 * Math.PI / 180, el = 25 * Math.PI / 180;
 export const SUN = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
 export const WS = 11584, WN = 4096, MN = 2048, WCX = 0, WCZ = -2208, FAR = 48000, N = 2048; // мир: размер, сетка высот, сетка масок, центр; дальние горы
 export const WX0 = WCX - WS / 2, WX1 = WCX + WS / 2, WZ0 = WCZ - WS / 2, WZ1 = WCZ + WS / 2;
+export const CAPS = { fl: true }; // fl: есть ли линейная фильтрация float32-текстур (на iPhone нет)
 export const U = { // единый набор: материалы ссылаются на одни и те же объекты
   uSun: { value: SUN }, uSunCol: { value: new THREE.Vector3() }, uSH: { value: [] }, uBounce: { value: new THREE.Vector3() }, uSky: { value: null },
   uVP: { value: new THREE.Matrix4() }, uPVP: { value: new THREE.Matrix4() }, uJit: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uFrame: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
@@ -16,7 +17,8 @@ export const U = { // единый набор: материалы ссылают
 import { computeSky } from './sky.js';
 export const SUN0 = SUN.clone(); // направление, под которое запечены тени гор
 export function applySky(r) { U.uSunCol.value.fromArray(r.sunCol); U.uSH.value = r.sh.map(c => new THREE.Vector3(...c)); U.uBounce.value.fromArray(r.bounce);
-  const old = U.uSky.value; if (old && old.image.width === 256) { old.image.data.set(r.data); old.needsUpdate = true; return; } const t = new THREE.DataTexture(r.data, 256, 128, THREE.RGBAFormat, THREE.FloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.uSky.value = t; }
+  const hd = new Uint16Array(r.data.length); for (let i = 0; i < hd.length; i++) hd[i] = THREE.DataUtils.toHalfFloat(r.data[i]); // half-float фильтруется везде, в том числе на iPhone
+  const old = U.uSky.value; if (old && old.image.width === 256) { old.image.data.set(hd); old.needsUpdate = true; return; } const t = new THREE.DataTexture(hd, 256, 128, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.uSky.value = t; }
 export function buildSky() { applySky(computeSky(SUN.x, SUN.y, SUN.z, 1)); }
 
 export const GLSL_COMMON = /* glsl */`
@@ -61,7 +63,7 @@ float pisteX(float z){float t=(1100.-z)/2200.;float e=smoothstep(-.02,.12,t)*(1.
 float pisteW(float z){float t=(1100.-z)/2200.;return 25.+9.*sin(t*11.+2.)+5.*sin(t*23.)+26.*(1.-smoothstep(0.,.07,t))+50.*smoothstep(.93,1.,t);}
 const float NR=${WS}.,FR=${FAR}.,TN=${WN}.,FN=${N}.; const vec2 WC=vec2(${WCX}.,${WCZ}.);
 float bsp(sampler2D t,vec2 uv){vec2 c=uv*TN-.5,i=floor(c),f=c-i,f2=f*f,f3=f2*f;vec2 w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3;vec2 a=w0+w1,b=w2+w3;vec2 u0=(i-.5+w1/a)/TN,u1=(i+1.5+w3/b)/TN;
- return a.y*(a.x*textureLod(t,u0,0.).r+b.x*textureLod(t,vec2(u1.x,u0.y),0.).r)+b.y*(a.x*textureLod(t,vec2(u0.x,u1.y),0.).r+b.x*textureLod(t,u1,0.).r);}
+ vec2 k=vec2(1);return a.y*(a.x*dot(textureLod(t,u0,0.).rg,k)+b.x*dot(textureLod(t,vec2(u1.x,u0.y),0.).rg,k))+b.y*(a.x*dot(textureLod(t,vec2(u0.x,u1.y),0.).rg,k)+b.x*dot(textureLod(t,u1,0.).rg,k));} // высота = r+g: на iPhone она лежит в двух half-float, у остальных g=0
 vec2 nuv(vec2 p){return (p-WC)/NR+.5;} vec2 fuv(vec2 p){return p/FR+.5;}
 float inWorld(vec2 p){vec2 a=abs(p-WC);return NR*.5-max(a.x,a.y);}
 `;

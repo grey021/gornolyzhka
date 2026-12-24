@@ -1,7 +1,7 @@
 // Глушь: выживание в горной долине. Сборка мира, игровой цикл, ввод
 import { mark as netMark, CFG } from './net.js';
 import * as THREE from 'three';
-import { U, SUN, buildSky, WCX, WCZ } from './common.js';
+import { U, SUN, CAPS, buildSky, WCX, WCZ } from './common.js';
 import { loadTerrain, makeTerrain, hAt, wAt, snowAt, forestAt, gAt, X as XM, inWorld } from './terrain.js';
 import { makeWater } from './water.js';
 import { makeGrass } from './grass.js';
@@ -23,6 +23,11 @@ const Q = new URLSearchParams(location.search), canvas = document.getElementById
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0, 1); renderer.info.autoReset = false; window.__r = renderer; window.THREE = THREE;
 const gl = renderer.getContext(); ['EXT_color_buffer_float', 'OES_texture_float_linear', 'EXT_float_blend', 'EXT_clip_control'].forEach(e => { if (!gl.getExtension(e)) console.warn('нет расширения', e); });
+CAPS.fl = !!gl.getExtension('OES_texture_float_linear');
+if (!renderer.capabilities.reversedDepthBuffer) { // нет EXT_clip_control (часть iPhone и старые браузеры): обратная глубина вручную
+  const df = gl.depthFunc.bind(gl), cd = gl.clearDepth.bind(gl), ss = gl.shaderSource.bind(gl), F = { [gl.LESS]: gl.GREATER, [gl.GREATER]: gl.LESS, [gl.LEQUAL]: gl.GEQUAL, [gl.GEQUAL]: gl.LEQUAL };
+  gl.depthFunc = f => df(F[f] ?? f); gl.clearDepth = d => cd(1 - d); gl.depthFunc(gl.LEQUAL); gl.clearDepth(1); // three уже выставил их до подмены и запомнил
+  gl.shaderSource = (sh, src) => { if (gl.getShaderParameter(sh, gl.SHADER_TYPE) === gl.VERTEX_SHADER && /void\s+main\s*\(\s*\)/.test(src)) src = src.replace(/void\s+main\s*\(\s*\)/, 'void main_rz()') + '\nvoid main(){main_rz();gl_Position.z=2.*gl_Position.z-gl_Position.w;}'; ss(sh, src); }; }
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .08, 50000), dummy = Object.assign(new THREE.Camera(), { _reversedDepth: true });
 const texL = (f, an = 8, base = CFG.tex) => new Promise((ok, no) => new THREE.TextureLoader().load(base + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; netMark(f); ok(t); }, undefined, no));
 const dn = makeDayNight(); dn.update(.5, true);

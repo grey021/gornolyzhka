@@ -1,7 +1,7 @@
 // Рельеф мира 11.6 × 11.6 км: высоты, вода, маски (CPU + GPU), кольца геометрии вокруг камеры, дальние горы
 import { bin, bin16, CFG, P } from './net.js';
 import * as THREE from 'three';
-import { U, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
+import { U, CAPS, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
 export let H, W, M, X, F; // высоты, уровень воды, маски (солнце, AO, снег, лес), берег/течение, дальние высоты
 const CELL = WS / WN;
 const bs = t => { const a = t * t, b = a * t; return [(1 - 3 * t + 3 * a - b) / 6, (4 - 6 * a + 3 * b) / 6, (1 + 3 * t + 3 * a - 3 * b) / 6, b / 6]; };
@@ -18,11 +18,14 @@ export async function loadTerrain() {
   H = new Float32Array(WN * WN); W = new Float32Array(WN * WN); for (let i = 0; i < WN * WN; i++) { H[i] = h16[i] / 20 - 1000; const w = w16[i]; W[i] = w ? w / 20 - 1000 : -9999; }
   M = new Uint8Array(m); X = new Uint8Array(x); F = new Float32Array(f); const FL = new Uint8Array(fl);
   const hf = THREE.DataUtils.toHalfFloat, grad = (h, n, dx) => { const g = new Uint16Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = j * n + i, a = j * n + Math.max(0, i - 1), b = j * n + Math.min(n - 1, i + 1), c = Math.max(0, j - 1) * n + i, d = Math.min(n - 1, j + 1) * n + i; g[p * 2] = hf((h[b] - h[a]) / (2 * dx)); g[p * 2 + 1] = hf((h[d] - h[c]) / (2 * dx)); } return g; };
+  const drop = x => { x.onUpdate = () => { x.image.data = null; }; return x; }; // копия в памяти после загрузки на видеокарту не нужна (iPhone падает от нехватки памяти)
   const tex = (d, n, f, t, mip, an) => { const x = new THREE.DataTexture(d, n, n, f, t); x.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = !!mip; x.anisotropy = an || 1; x.needsUpdate = true; return x; };
-  U.uH.value = tex(H, WN, THREE.RedFormat, THREE.FloatType); U.uFH.value = tex(F, N, THREE.RedFormat, THREE.FloatType);
+  if (CAPS.fl) U.uH.value = tex(H, WN, THREE.RedFormat, THREE.FloatType);
+  else { const s = new Uint16Array(WN * WN * 2); for (let i = 0; i < WN * WN; i++) { const hi = Math.round(H[i] / 4) * 4; s[i * 2] = hf(hi); s[i * 2 + 1] = hf(H[i] - hi); } U.uH.value = drop(tex(s, WN, THREE.RGFormat, THREE.HalfFloatType)); } // без OES_texture_float_linear: высота = грубая часть + остаток, обе фильтруются
+  U.uFH.value = tex(F, N, THREE.RedFormat, THREE.FloatType); U.uFH.value.minFilter = U.uFH.value.magFilter = THREE.NearestFilter;
   U.uHW.value = tex(W, WN, THREE.RedFormat, THREE.FloatType); U.uHW.value.minFilter = U.uHW.value.magFilter = THREE.NearestFilter;
-  U.uHG.value = tex(grad(H, WN, CELL), WN, THREE.RGFormat, THREE.HalfFloatType, 1, 8); U.uFG.value = tex(grad(F, N, FAR / N), N, THREE.RGFormat, THREE.HalfFloatType, 1, 8);
-  U.uHL.value = tex(M, MN, THREE.RGBAFormat, THREE.UnsignedByteType, 1, 4); U.uFL.value = tex(FL, N, THREE.RGBAFormat, THREE.UnsignedByteType, 1, 4);
+  U.uHG.value = drop(tex(grad(H, WN, CELL), WN, THREE.RGFormat, THREE.HalfFloatType, 1, 8)); U.uFG.value = drop(tex(grad(F, N, FAR / N), N, THREE.RGFormat, THREE.HalfFloatType, 1, 8));
+  U.uHL.value = tex(M, MN, THREE.RGBAFormat, THREE.UnsignedByteType, 1, 4); U.uFL.value = drop(tex(FL, N, THREE.RGBAFormat, THREE.UnsignedByteType, 1, 4));
   U.uHX.value = tex(X, WN, THREE.RGBAFormat, THREE.UnsignedByteType, 0, 1);
 }
 
