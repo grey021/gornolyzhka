@@ -39,7 +39,7 @@ const LEAF = /* glsl */`
 vec3 leafCol(vec3 t,float k){vec3 a=t*t;float l=dot(a,vec3(.3,.6,.1));return mix(vec3(l),a,.62)*mix(vec3(.62,.70,.72),vec3(.98,.86,.66),k)*.80;}
 vec3 leafLit(vec3 p,vec3 N,vec3 V,vec3 alb,float snow,float ao,float sh){float nl=dot(N,uSun);float w=mix(.18,.30,snow);float df=sat((nl+w)/(1.+w));df*=mix(df*.4+.6,1.,snow);float tr=pow(sat(dot(-V,uSun)),3.)*.55*(1.-snow)+.10*(1.-snow);
  vec3 c=alb/PI*uSunCol*sh*df*mix(.35,1.,ao)+alb*vec3(1.25,1.25,.6)/PI*uSunCol*sh*tr*.42*ao;c+=vec3(.5,.7,1.)*.03*snow*uSunCol*sh*sat(.5-nl)*ao;
- vec3 am=ambient(N,ao);c+=alb*am*mix(.55,1.,ao);vec3 H=normalize(V+uSun);c+=uSunCol*sh*ggx(max(dot(N,H),0.),.5)*.018*max(nl,0.)*ao;return c;}
+ vec3 am=ambient(N,ao);c+=alb*am*mix(.55,1.,ao)+alb*fireL(p,N)*ao;vec3 H=normalize(V+uSun);c+=uSunCol*sh*ggx(max(dot(N,H),0.),.5)*.018*max(nl,0.)*ao;return c;}
 `;
 const INST = `in vec4 iA; in vec4 iB; vec3 rotY(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);}`;
 

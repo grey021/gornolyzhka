@@ -25,7 +25,7 @@ export const RECIPES = [
 export const SLOTS = 32, HOT = 8;
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-export function newState() { return { p: [0, 0, 0], yaw: 0, pitch: 0, hp: 100, food: 82, water: 78, stam: 100, warm: 100, inv: Array(SLOTS).fill(null), sel: 0, day: 0, t: 0, builds: [], cut: [], taken: {}, chests: {}, spawn: null, kills: 0, seen: {} }; }
+export function newState() { return { p: [0, 0, 0], yaw: 0, pitch: 0, hp: 100, food: 82, water: 78, stam: 100, warm: 100, tod: .12, dayN: 1, inv: Array(SLOTS).fill(null), sel: 0, day: 0, t: 0, builds: [], cut: [], taken: {}, chests: {}, spawn: null, kills: 0, seen: {} }; }
 const stackOf = id => ITEMS[id].tool ? 1 : ITEMS[id].st || 1;
 export function count(S, id) { return S.inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0); }
 // положить n штук; вернуть сколько не влезло

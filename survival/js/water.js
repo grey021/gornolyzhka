@@ -26,11 +26,11 @@ export function makeWater(scene) {
    float amp=mix(.16,.55,sp)*(1.-smoothstep(40.,500.,d)*.7);vec3 N=normalize(vec3(-n1.x*amp,1.,-n1.y*amp));
    float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);
    vec3 R=reflect(-V,N);vec3 refl=skyL(normalize(vec3(R.x,max(R.y,.03),R.z)));
-   float sh=d<uCR.z?shadowAt(vW,vec3(0,1,0),0.):1.;sh*=texture(uHL,uv).r;
+   float sh=d<uCR.z?shadowAt(vW,vec3(0,1,0),0.):1.;sh*=mix(1.,texture(uHL,uv).r,uBake);
    vec3 H_=normalize(V+uSun);refl+=uSunCol*sh*ggx(max(dot(N,H_),0.),.07+.10*sp)*.9;
    // толща: поглощение по пути до дна
    float path=max(dep,0.)*(1.+1./max(V.y,.08))*.5;vec3 T=exp(-vec3(.45,.12,.10)*path*1.6);
-   vec3 body=vec3(.010,.035,.032)*(uSunCol*sh/PI*.6+ambient(vec3(0,1,0),1.));
+   vec3 body=vec3(.010,.035,.032)*(uSunCol*sh/PI*.6+ambient(vec3(0,1,0),1.)+fireL(vW,vec3(0,1,0))*3.);
    float foam=smoothstep(.75,1.,texture(uNoise,vW.xz/1.7+fl*t*.4).r+sp*.35-.2)*smoothstep(.25,.6,sp)+smoothstep(.12,0.,dep)*.6;
    vec3 fc=vec3(.85,.88,.9)*(uSunCol*sh/PI*max(uSun.y,0.)+ambient(vec3(0,1,0),1.));
    float tr=(T.r+T.g+T.b)/3.;vec3 c=refl*F+body*(1.-F)*(1.-tr);float a=1.-tr*(1.-F);

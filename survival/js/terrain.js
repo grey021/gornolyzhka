@@ -1,7 +1,7 @@
 // Рельеф мира 11.6 × 11.6 км: высоты, вода, маски (CPU + GPU), кольца геометрии вокруг камеры, дальние горы
 import { bin, bin16 } from './net.js';
 import * as THREE from 'three';
-import { U, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
+import { U, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
 export let H, W, M, X, F; // высоты, уровень воды, маски (солнце, AO, снег, лес), берег/течение, дальние высоты
 const CELL = WS / WN;
 const bs = t => { const a = t * t, b = a * t; return [(1 - 3 * t + 3 * a - b) / 6, (4 - 6 * a + 3 * b) / 6, (1 + 3 * t + 3 * a - 3 * b) / 6, b / 6]; };
@@ -34,13 +34,13 @@ void rockAt(vec3 p,vec3 n,out vec3 rn,out vec3 al,out float hh,out float cav){ve
   al+=ww*(texture(uRockA,p.zy*s).rgb*w.x+texture(uRockA,p.xz*s).rgb*w.y+texture(uRockA,p.xy*s+.37).rgb*w.z);hh+=ww*(x.b*w.x+y.b*w.y+z.b*w.z);cav+=ww*(x.a*w.x+y.a*w.y+z.a*w.z);}
  float st=texture(uNoise,vec2(p.y*.013+.02*sin(p.x*.02),p.x*.0004+p.z*.0004)).r;al=al*al;al=mix(vec3(dot(al,vec3(.33))),al,.62)*mix(vec3(.50,.50,.52),vec3(.86,.82,.77),st);rn=normalize(n+rn*.62);}
 // снег на дальних горах: та же линия, что в генераторе
-float farSnow(vec3 p,vec3 G){vec2 sh=normalize(vec2(uSun.x,uSun.z));float hz=length(G.xz);float asp=hz>1e-3?-dot(G.xz/hz,sh)*smoothstep(.05,.3,hz):0.;float line=130.+220.*(texture(uNoise,p.xz/7000.).b-.5);return smoothstep(line-70.,line+70.,p.y+170.*asp);}
+float farSnow(vec3 p,vec3 G){vec2 sh=normalize(vec2(${SUN0.x.toFixed(5)},${SUN0.z.toFixed(5)}));float hz=length(G.xz);float asp=hz>1e-3?-dot(G.xz/hz,sh)*smoothstep(.05,.3,hz):0.;float line=130.+220.*(texture(uNoise,p.xz/7000.).b-.5);return smoothstep(line-70.,line+70.,p.y+170.*asp);}
 vec3 groundLit(vec3 p,vec3 N,vec3 V,vec3 alb,float sh,float ao,float rough,float trans){float nl=dot(N,uSun);vec3 H=normalize(V+uSun);float nv=max(dot(N,V),.03);
- vec3 c=alb/PI*uSunCol*sh*(max(nl,0.)+trans*sat(.4-nl*.6));c+=alb*ambient(N,ao);c+=uSunCol*sh*ggx(max(dot(N,H),0.),rough)*(.03+.3*pow(1.-max(dot(V,H),0.),5.))*max(nl,0.)*.25/max(nv+.2,.1);return c;}
+ vec3 c=alb/PI*uSunCol*sh*(max(nl,0.)+trans*sat(.4-nl*.6));c+=alb*ambient(N,ao);c+=uSunCol*sh*ggx(max(dot(N,H),0.),rough)*(.03+.3*pow(1.-max(dot(V,H),0.),5.))*max(nl,0.)*.25/max(nv+.2,.1);c+=alb*fireL(p,N);return c;}
 vec3 shadeTerrain(vec3 p,vec2 g,vec4 L,vec4 X,float wl,bool nearM){
  vec3 vd=uCam-p;float d=length(vd);vec3 V=vd/d;float s=length(g);vec2 P=p.xz;
  vec4 nz=texture(uNoise,P/260.),nz2=texture(uNoise,P/37.+.3),nz3=texture(uNoise,P/6.1+.7);
- vec3 G=normalize(vec3(-g.x,1,-g.y));float sun=L.r,ao=L.g;
+ vec3 G=normalize(vec3(-g.x,1,-g.y));float sun=mix(1.,L.r,uBake),ao=L.g;
  float sn0=nearM?L.b:farSnow(p,G);float sn=smoothstep(.38,.62,sn0+(nz.r-.5)*.45+(nz2.g-.5)*.22);
  float shc=1.;if(d<uCR.z)shc=shadowAt(p,G,1.);
  // --- снег: пухляк трёх масштабов, как на склоне горнолыжки
@@ -69,7 +69,7 @@ vec3 shadeTerrain(vec3 p,vec2 g,vec4 L,vec4 X,float wl,bool nearM){
  // --- скалы
  float s2=s+.20*(nz2.r-.5)+.30*(nz.g-.5);
  if(s2>.62){vec3 rn,ra;float hh,rc;rockAt(p,G,rn,ra,hh,rc);float rk=smoothstep(-.10,.14,s2-(nearM?.98:1.16)+(hh-.5)*.75-(rn.y-.55)*(nearM?.42:.62)*sn-.16*smoothstep(600.,1900.,p.y));
-  if(rk>0.){float nl=max(dot(rn,uSun),0.);vec3 rc_=ra*(1.-.25*(1.-sn))*(uSunCol/PI*nl*sun*shc+ambient(rn,ao*rc));vec3 H_=normalize(V+uSun);rc_+=uSunCol*sun*shc*nl*ggx(max(dot(rn,H_),0.),.6)*.03;col=mix(col,rc_,rk);}}
+  if(rk>0.){float nl=max(dot(rn,uSun),0.);vec3 rc_=ra*(1.-.25*(1.-sn))*(uSunCol/PI*nl*sun*shc+ambient(rn,ao*rc));vec3 H_=normalize(V+uSun);rc_+=uSunCol*sun*shc*nl*ggx(max(dot(rn,H_),0.),.6)*.03+ra*fireL(p,rn);col=mix(col,rc_,rk);}}
  return aerial(col,p);}
 `;
 

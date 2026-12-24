@@ -42,7 +42,7 @@ export function makeMobs(scene, sh, W) {
   const fireNear = (x, z, r) => W.build.fires.some(f => Math.hypot(f.x - x, f.z - z) < r);
   function trySpawn(px, pz) { const near = list.filter(m => !m.dead && Math.hypot(m.x - px, m.z - pz) < 260); const cnt = k => near.filter(m => m.k === k).length;
     for (let tries = 0; tries < 6; tries++) { const a = R() * 6.283, d = 110 + 110 * R(), x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d; if (!walkable(x, z)) continue; const fo = forestAt(x, z), sn = snowAt(x, z), h = hAt(x, z), safe = W.safe(x, z);
-      if (fo > .55 && h > -620 && sn < .6 && cnt('leshak') < 1 && !safe && R() < .25) { spawn('leshak', x, z); return; }
+      const night = W.night?.() || 0; if ((fo > .55 && h > -620 || night && fo > .3) && sn < .6 && cnt('leshak') < (night ? 2 : 1) && !safe && R() < (night ? .5 : .25)) { spawn('leshak', x, z); return; }
       if (fo > .35 && sn < .8 && cnt('wolf') < 4 && !safe) { const n = 1 + (R() * 3 | 0); for (let i = 0; i < n; i++) spawn('wolf', x + R() * 6 - 3, z + R() * 6 - 3); return; }
       if (fo < .4 && sn < .3 && cnt('boar') < 2) { spawn('boar', x, z); return; } } }
   function steer(m, tx, tz, speed, dt) { let want = Math.atan2(-(tx - m.x), -(tz - m.z)); for (const off of [0, .6, -.6, 1.2, -1.2, 2.2, -2.2]) { const a = want + off, nx = m.x - Math.sin(a) * 1.5, nz = m.z - Math.cos(a) * 1.5; if (walkable(nx, nz)) { want = a; break; } }
@@ -61,7 +61,7 @@ export function makeMobs(scene, sh, W) {
         if (m.dead) continue;
         const fire = K.fear && fireNear(m.x, m.z, K.fear);
         if (m.st === 'idle' || m.st === 'wander') { if (m.t > 3 + 4 * (m.ph % 1)) { m.t = 0; const a = R() * 6.28; m.tx = m.x + Math.cos(a) * 18; m.tz = m.z + Math.sin(a) * 18; m.st = R() < .6 ? 'wander' : 'idle'; } if (m.st === 'wander') steer(m, m.tx, m.tz, K.walk, dt); else m.sp *= Math.exp(-4 * dt);
-          const ag = K.aggro * (pl.sneak ? .6 : 1); if ((ag && d < ag || m.k === 'boar' && d < 5) && !fire && !pl.dead) { m.st = 'chase'; W.onMobAggro?.(m); } }
+          const ag = K.aggro * (W.night?.() ? 1.4 : 1); if ((ag && d < ag || m.k === 'boar' && d < 5) && !fire && !pl.dead) { m.st = 'chase'; W.onMobAggro?.(m); } }
         else if (m.st === 'chase') { if (pl.dead || d > K.aggro * 2.2 + 20 && m.alarm < 0 || fire) { m.st = fire ? 'flee' : 'idle'; m.t = fire ? 4 : 0; continue; } if (d > K.reach * .85) steer(m, px, pz, K.run, dt); else { m.sp *= Math.exp(-8 * dt); m.yaw += clamp(ang(Math.atan2(-(px - m.x), -(pz - m.z)) - m.yaw), -5 * dt, 5 * dt); }
           if (d < K.reach && m.cd <= 0 && Math.abs(pl.y - m.y) < 2.5) { m.cd = K.cd; m.bite = .35; W.onMobAttack?.(m, K.dmg); } }
         else if (m.st === 'flee') { m.t -= dt * 2; steer(m, m.x + (m.x - px), m.z + (m.z - pz), K.run, dt); if (m.t <= 0 && !fire) m.st = 'idle'; }

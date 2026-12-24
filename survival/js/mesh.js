@@ -53,7 +53,7 @@ const FS = `${GLSL_COMMON}${GLSL_SHADOW}${GLSL_SNOW}${GLSL_FOUT} uniform sampler
    float nl=max(dot(N,uSun),0.),nv=max(dot(N,V),.03);vec3 H=normalize(V+uSun);vec3 F0=mix(vec3(ty==5.?.09:.04),al,me);vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);float a=max(ro,.07);float k=sq(a+1.)/8.;float vis=1./(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));
    vec3 df=al*(1.-me);if(ty==5.)df*=.3;vec3 c=df/PI*uSunCol*nl*sh+uSunCol*sh*nl*F*ggx(max(dot(N,H),0.),a)*vis*sp;vec3 rf=reflect(-V,N);vec3 Fe=F0+(max(vec3(1.-a),F0)-F0)*pow(1.-nv,5.);
    c+=df*ambient(N,ao)+envSpec(rf,a)*Fe*ao*sp*mix(1.,.45,a);if(ty==5.){float rw=step(.5,fract(sin(dot(floor(vW.xz*.4)+floor(vW.y*.4),vec2(12.9,78.2)))*43758.5));em=vec3(1.,.55,.24)*.20*rw*vM.w*(1.-pow(1.-nv,3.))*(.45+.9*n1.r);}
-   if(ty==10.)em=al*3.;if(sn>0.)c=mix(c,snowLit(vW,G,G,V,d,vec3(.9,.92,.945),sh,1.,0.),sn);fin(aerial(c+em,vW));}`;
+   if(ty==10.)em=al*3.;c+=df*fireL(vW,N);if(sn>0.)c=mix(c,snowLit(vW,G,G,V,d,vec3(.9,.92,.945),sh,1.,0.),sn);fin(aerial(c+em,vW));}`;
 let base; export function propMat(scene, sh, o = {}) { const uM = { value: m4() }, uPM = { value: m4() }, uHand = { value: o.hand ? 1 : 0 }; return { uM, uPM, main: mat({ vs: VS(false), fs: FS, side: THREE.DoubleSide, uniforms: { ...base, uM, uPM, uHand } }), depth: mat({ vs: VS(true), fs: 'precision highp float;out vec4 o;void main(){o=vec4(1);}', side: THREE.DoubleSide, uniforms: { uM, uPM, uL: sh.uL, uLP: sh.uLP } }) }; }
 export function addProp(scene, sh, g, pm, cast = true) { const a = new THREE.Mesh(g, pm.main); a.frustumCulled = false; scene.add(a); if (cast) { const b = new THREE.Mesh(g, pm.depth); b.frustumCulled = false; sh.scene.add(b); a.userData.sh = b; } return a; }
 

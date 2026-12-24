@@ -22,6 +22,6 @@ export function makeGrass(scene) {
   void main(){float t=vT.x;vec3 V=normalize(uCam-vW);vec3 base=mix(vec3(.050,.085,.022),vec3(.13,.17,.05),vT.z);base=mix(base,vec3(.22,.20,.09),smoothstep(.75,1.,vT.z)*.6);vec3 al=mix(base*.55,base*1.25,t);
    if(vT.z>.93&&t>.85)al=mix(vec3(.75,.7,.2),vec3(.6,.3,.65),fract(vT.z*37.));
    vec3 N=normalize(vG+vec3(0,.3,0));float nl=dot(N,uSun);float sh=shadowAt(vW,N,0.);float tr=pow(sat(dot(-V,uSun)),2.)*.6;
-   vec3 c=al/PI*uSunCol*sh*(sat(nl*.7+.3)+tr*t)*mix(.45,1.,t)+al*ambient(N,mix(.35,1.,t));fin(aerial(c,vW));}`;
+   vec3 c=al/PI*uSunCol*sh*(sat(nl*.7+.3)+tr*t)*mix(.45,1.,t)+al*ambient(N,mix(.35,1.,t))+al*fireL(vW,N);fin(aerial(c,vW));}`;
   const m = mat({ vs, fs, side: THREE.DoubleSide }); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh); return mesh;
 }

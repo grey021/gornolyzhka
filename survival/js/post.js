@@ -9,6 +9,7 @@ export function makeSky(scene) {
     float ci(vec2 p){vec2 w=vec2(texture(uNoise,p*.021).b,texture(uNoise,p*.021+.4).b)-.5;p+=w*2.6;mat2 R=mat2(.82,.57,-.57,.82);vec2 q=R*p;float a=texture(uNoise,q*vec2(.011,.035)).r,b=texture(uNoise,q*vec2(.034,.12)+w*.4).r,c=texture(uNoise,q*vec2(.10,.42)+w*.9).g;float cov=texture(uNoise,p*.0062+vec2(.63,.17)).b;return smoothstep(.54,1.0,a*.52+b*.30+c*.18+(cov-.5)*1.05);}
     void main(){vec3 d=normalize(vD);vec3 c=skyL(d);float mu=dot(d,uSun);
      if(d.y>.015){vec2 p=d.xz/(d.y+.045)*3.1+vec2(1.3,8.);float k=ci(p)*smoothstep(.02,.16,d.y);vec3 cl=uSunCol*(.105+.16*pow(max(mu,0.),12.)+.05*pow(max(mu,0.),2.))+uSH[0]*.28;c=mix(c,max(cl,c*1.12),k*.62);}
+     if(uNight>0.&&d.y>0.){vec3 q=d*420.;vec3 i=floor(q);float h=fract(sin(dot(i,vec3(12.9898,78.233,37.719)))*43758.5453);float tw=.6+.4*sin(uTime*3.+h*40.);c+=vec3(.9,.95,1.)*step(.9975,h)*smoothstep(.5,.15,length(fract(q)-.5))*uNight*.06*tw*smoothstep(0.,.15,d.y);}
      float disc=smoothstep(.999955,.999975,mu);float sg=max(1.-mu,0.);c+=uSunCol*disc*60.+uSunCol*(.00016/(sg+.00025)+.0011/(sg+.012)+.028*exp(-sg*22.));
      vec3 far=uCam+d*4e4;c=mix(c,c,0.);vec4 a=uVP*vec4(uCam+d*1e5,1),b=uPVP*vec4(uCam+d*1e5,1);oCol=vec4(min(c,vec3(60)),1);oVel=vec4((a.xy/a.w-b.xy/b.w)*.5,0,1);}`, uniforms: { uIVP: { value: new THREE.Matrix4() } } });
   const q = new THREE.Mesh(tri(), m); q.frustumCulled = false; q.renderOrder = 1000; scene.add(q); return m;
