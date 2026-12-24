@@ -13,3 +13,4 @@
 /data/*.bin
 /tex/*.png
 !/survival/
+__pycache__/
