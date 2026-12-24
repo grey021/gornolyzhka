@@ -26,7 +26,7 @@ export function makeUI(h) {
 <div id="menu"><h1>Глушь</h1><p>Горная долина 11,6 × 11,6 км вокруг старого лыжного склона: снег на вершинах, внизу лето, реки и озёра. Рубите лес, собирайте камни и ягоды, стройте дом, мастерите оружие и держитесь подальше от волков и лешаков.</p><div class="row"><button id="go">Новая игра</button><button class="g hid" id="cont">Продолжить</button><button class="g" id="fs">На весь экран</button></div>
 <div class="keys"><b>WASD, мышь</b><span>идти и смотреть, Shift — бежать, Пробел — прыжок</span><b>ЛКМ</b><span>ударить, рубить, поставить постройку, съесть еду в руке</span><b>E</b><span>подобрать, напиться, открыть, сорвать ягоды, лечь спать</span><b>Tab или I</b><span>вещи и изготовление</span><b>1–8, колесо</b><span>пояс</span><b>X</b><span>разобрать постройку (вернёт половину)</span><b>Esc, M</b><span>пауза, звук</span></div></div>`;
   const $ = i => u.querySelector('#' + i), vis = (e, v) => $(e).classList.toggle('hid', !v); let mt = 0;
-  $('go').onclick = () => h.go(true); $('cont').onclick = () => h.go(false); $('rsp').onclick = () => h.respawn(); $('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  let armed = false, saved = false; $('go').onclick = () => { if (saved && !armed) { armed = true; $('go').textContent = 'Точно заново? Сохранение пропадёт'; return; } armed = false; h.go(true); }; $('cont').onclick = () => h.go(false); $('rsp').onclick = () => h.respawn(); $('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   const BARS = [['hp', '❤', '#e5484d'], ['food', '🍖', '#e89a3c'], ['water', '💧', '#4aa8ff'], ['warm', '🌡', '#cfe6ff'], ['stam', '⚡', '#f0d34a']]; $('bars').innerHTML = BARS.map(([k, i, c]) => `<div class="bar" title="${k}"><i>${i}</i><div><span id="b_${k}" style="background:${c}"></span></div></div>`).join('');
   const slotHTML = (s, i, on, hot) => `<div class="sl${on ? ' on' : ''}" data-i="${i}">${hot ? `<em>${i + 1}</em>` : ''}${s ? ITEMS[s.id].i : ''}${s && s.n > 1 ? `<b>${s.n}</b>` : ''}${s && s.d && ITEMS[s.id].dur ? `<u style="width:${Math.max(4, 44 * s.d / ITEMS[s.id].dur)}px"></u>` : ''}</div>`;
   let lastHot = '', panel = null, lb = 0;
@@ -35,7 +35,7 @@ export function makeUI(h) {
   $('chest').onclick = e => { const el = e.target.closest('.sl'); if (el) h.chestClick(+el.dataset.i); };
   $('rec').onclick = e => { const b = e.target.closest('button'); if (b) h.craft(+b.dataset.r); };
   const api = {
-    menu(v, hasSave) { vis('menu', v); vis('cont', !!hasSave); $('go').textContent = 'Новая игра'; if (v) (hasSave ? $('cont') : $('go')).focus({ preventScroll: true }); },
+    menu(v, hasSave) { saved = !!hasSave; armed = false; vis('menu', v); vis('cont', !!hasSave); $('go').textContent = 'Новая игра'; if (v) (hasSave ? $('cont') : $('go')).focus({ preventScroll: true }); },
     hudOn(v) { for (const k of ['ch', 'bars', 'hot', 'info']) vis(k, v); if (!v) vis('pr', false); },
     fade(v) { $('fd').style.opacity = v; },
     msg(t, sec = 2.6) { $('msg').textContent = t; vis('msg', true); clearTimeout(mt); mt = setTimeout(() => vis('msg', false), sec * 1000); },
