@@ -27,7 +27,7 @@ export function makePlayer(scene, sh, W) {
   const cam = W.cam, E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), Mx = new THREE.Matrix4(), M2 = new THREE.Matrix4(), eye = V(), tmp = V();
   let show = 'hands', camY = 0;
   const place = (x, z, yaw = 0) => { S.p.set(x, Math.max(hAt(x, z), W.build.floorAt(x, z, 1e9)), z); S.v.set(0, 0, 0); S.yaw = yaw; S.pitch = 0; camY = S.p.y; W.cut?.(); };
-  const ground = (x, z, y) => Math.max(hAt(x, z), W.build.floorAt(x, z, y + .55));
+  const ground = (x, z, y) => Math.max(hAt(x, z), W.build.floorAt(x, z, y + .65));
   // выталкивание из круга и коробок
   const push = (cx, cz, r) => { const dx = S.p.x - cx, dz = S.p.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.p.x = cx + dx / d * r; S.p.z = cz + dz / d * r; const n = [dx / d, dz / d], vn = S.v.x * n[0] + S.v.z * n[1]; if (vn < 0) { S.v.x -= vn * n[0]; S.v.z -= vn * n[1]; } } };
   const collide = () => { const p = S.p;
@@ -35,7 +35,7 @@ export function makePlayer(scene, sh, W) {
     W.nature.solids(p.x, p.z, 3, o => { if (p.y < o.y + o.r * 1.4) push(o.x, o.z, o.r * .9 + RAD); });
     W.trees.stumps(p.x, p.z, 2, s => { if (p.y < s.y + .3) push(s.x, s.z, .3 + RAD); });
     W.mobs?.each(p.x, p.z, 3, m => { if (!m.dead) push(m.x, m.z, m.r + RAD); });
-    W.build.near(p.x, p.z, 1, (b) => { const top = b[1] + b[4], bot = b[1] - b[4]; if (p.y + .45 > top || p.y + 1.75 < bot) return; const c = Math.cos(b[6]), s = Math.sin(b[6]), dx = p.x - b[0], dz = p.z - b[2], lx = c * dx - s * dz, lz = s * dx + c * dz, qx = clamp(lx, -b[3], b[3]), qz = clamp(lz, -b[5], b[5]), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
+    W.build.near(p.x, p.z, 1, (b) => { const top = b[1] + b[4], bot = b[1] - b[4]; if (p.y + .62 > top || p.y + 1.75 < bot) return; const c = Math.cos(b[6]), s = Math.sin(b[6]), dx = p.x - b[0], dz = p.z - b[2], lx = c * dx - s * dz, lz = s * dx + c * dz, qx = clamp(lx, -b[3], b[3]), qz = clamp(lz, -b[5], b[5]), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
       let nx, nz, pen; if (d > 1e-5) { if (d >= RAD) return; nx = ex / d; nz = ez / d; pen = RAD - d; } else { const ax = b[3] - Math.abs(lx), az = b[5] - Math.abs(lz); if (ax < az) { nx = Math.sign(lx) || 1; nz = 0; pen = ax + RAD; } else { nx = 0; nz = Math.sign(lz) || 1; pen = az + RAD; } }
       const wx = c * nx + s * nz, wz = -s * nx + c * nz; p.x += wx * pen; p.z += wz * pen; const vn = S.v.x * wx + S.v.z * wz; if (vn < 0) { S.v.x -= vn * wx; S.v.z -= vn * wz; } });
     p.x = clamp(p.x, WX0 + 90, WX1 - 90); p.z = clamp(p.z, WZ0 + 90, WZ1 - 90); };

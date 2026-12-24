@@ -35,7 +35,7 @@ export function boxes(p) { const c = Math.cos(p.r), s = Math.sin(p.r), at = (lx,
     case 'wall': return [at(0, 1.5, 0, 1.5, 1.5, .18)];
     case 'doorway': return [at(-1.05, 1.5, 0, .47, 1.5, .18), at(1.05, 1.5, 0, .47, 1.5, .18), at(0, 2.65, 0, .6, .35, .18)];
     case 'window': return [at(-1.05, 1.5, 0, .45, 1.5, .18), at(1.05, 1.5, 0, .45, 1.5, .18), at(0, .48, 0, .62, .48, .18), at(0, 2.47, 0, .62, .53, .18)];
-    case 'door': return p.open ? [at(-.5, 1.08, .5, .06, 1.08, .5)] : [at(0, 1.08, 0, .5, 1.08, .06)];
+    case 'door': return p.open ? [at(0, 1.08, .52, .06, 1.08, .52)] : [at(.52, 1.08, 0, .52, 1.08, .06)];
     case 'chest': return [at(0, .35, 0, .56, .35, .32)]; case 'bed': return [at(0, .22, 0, .5, .22, 1.05)]; case 'stakes': return [at(0, 1.0, 0, 1.55, 1.4, .2)];
     case 'campfire': return []; case 'roof': return [at(0, .8, -.8, 1.65, .1, .85), at(0, .8, .8, 1.65, .1, .85)]; case 'stairs': return [];
   } return []; }
@@ -65,7 +65,7 @@ export function makeBuild(scene, sh) {
     // луч до детали: { p, t }
     ray(o, d, max) { let hit = null, bt = max; for (const p of list) { if (Math.hypot(p.x - o.x, p.z - o.z) > max + 4) continue; const bb = p.t === 'campfire' ? [[p.x, p.y + .2, p.z, .6, .3, .6, 0]] : p.t === 'stairs' ? [[p.x, p.y + 1.5, p.z, .7, 1.5, 1.5, p.r]] : boxes(p); for (const b of bb) { const c = Math.cos(b[6]), s = Math.sin(b[6]); const ox = o.x - b[0], oz = o.z - b[2], lo = [c * ox - s * oz, o.y - b[1], s * ox + c * oz], ld = [c * d.x - s * d.z, d.y, s * d.x + c * d.z], h = [b[3], b[4], b[5]]; let t0 = 0, t1 = bt, ok = true; for (let k = 0; k < 3; k++) { if (Math.abs(ld[k]) < 1e-9) { if (Math.abs(lo[k]) > h[k]) { ok = false; break; } continue; } let a = (-h[k] - lo[k]) / ld[k], e = (h[k] - lo[k]) / ld[k]; if (a > e) [a, e] = [e, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) { ok = false; break; } } if (ok && t0 < bt) { bt = t0; hit = { p, t: t0 }; } } } return hit; },
     // куда встанет деталь type при прицеле в точку hit (x,y,z), игрок смотрит yaw
-    place(type, hit, yaw) { const gx = Math.floor(hit.x / CELL), gz = Math.floor(hit.z / CELL), cx = (gx + .5) * CELL, cz = (gz + .5) * CELL, q = Math.round(yaw / (Math.PI / 2)) * Math.PI / 2;
+    place(type, hit, yaw) { const gx = Math.floor(hit.x / CELL), gz = Math.floor(hit.z / CELL); let cx = (gx + .5) * CELL, cz = (gz + .5) * CELL; const q = Math.round(yaw / (Math.PI / 2)) * Math.PI / 2;
       const cellTops = (x, z) => list.filter(p => (p.t === 'foundation' || p.t === 'floor') && Math.abs(p.x - x) < .1 && Math.abs(p.z - z) < .1).map(p => p.y);
       const ground = (x, z, w = 1.5) => Math.max(hAt(x - w, z - w), hAt(x + w, z - w), hAt(x - w, z + w), hAt(x + w, z + w), hAt(x, z));
       let p = null, ok = true;
@@ -74,7 +74,9 @@ export function makeBuild(scene, sh) {
         const lv = []; for (const p2 of list) { if ((p2.t === 'foundation' || p2.t === 'floor') && Math.abs(p2.x - ex) <= 1.51 && Math.abs(p2.z - ez) <= 1.51) lv.push(p2.y); if (EDGE[p2.t] && Math.abs(p2.x - ex) < .1 && Math.abs(p2.z - ez) < .1) lv.push(p2.y + WALL_H); }
         let y = Math.min(hAt(ex - 1.5 * Math.cos(r), ez + 1.5 * Math.sin(r)), hAt(ex + 1.5 * Math.cos(r), ez - 1.5 * Math.sin(r))) - .05; if (lv.length) y = lv.reduce((a, b) => Math.abs(b - hit.y + .5) < Math.abs(a - hit.y + .5) ? b : a);
         p = { t: type, x: ex, y, z: ez, r }; ok = !list.some(q2 => EDGE[q2.t] && Math.abs(q2.x - ex) < .1 && Math.abs(q2.z - ez) < .1 && Math.abs(q2.y - y) < 1); }
-      else if (type === 'floor' || type === 'roof') { const lv = []; for (const p2 of list) if (EDGE[p2.t] && Math.abs(Math.abs(p2.x - cx) + Math.abs(p2.z - cz) - 1.5) < .1) lv.push(p2.y + WALL_H); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const p2 of list) if (p2.t === 'floor' && Math.abs(p2.x - cx - dx * CELL) < .1 && Math.abs(p2.z - cz - dz * CELL) < .1) lv.push(p2.y);
+      else if (type === 'floor' || type === 'roof') { const walls = (x, z) => list.filter(p2 => EDGE[p2.t] && Math.abs(Math.abs(p2.x - x) + Math.abs(p2.z - z) - 1.5) < .1 && Math.abs(p2.x - x) < 1.6 && Math.abs(p2.z - z) < 1.6).length;
+        { const fx = hit.x / CELL - gx - .5, fz = hit.z / CELL - gz - .5; let nx = cx, nz = cz; if (Math.abs(fx) > .38 && Math.abs(fx) >= Math.abs(fz)) nx = cx + Math.sign(fx) * CELL; else if (Math.abs(fz) > .38) nz = cz + Math.sign(fz) * CELL; if ((nx !== cx || nz !== cz) && walls(nx, nz) > walls(cx, cz)) { cx = nx; cz = nz; } }
+        const lv = []; for (const p2 of list) if (EDGE[p2.t] && Math.abs(Math.abs(p2.x - cx) + Math.abs(p2.z - cz) - 1.5) < .1 && Math.abs(p2.x - cx) < 1.6 && Math.abs(p2.z - cz) < 1.6) lv.push(p2.y + WALL_H); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const p2 of list) if (p2.t === 'floor' && Math.abs(p2.x - cx - dx * CELL) < .1 && Math.abs(p2.z - cz - dz * CELL) < .1) lv.push(p2.y);
         if (!lv.length) { p = { t: type, x: cx, y: hAt(cx, cz) + WALL_H, z: cz, r: type === 'roof' ? (Math.abs(Math.sin(q)) > .5 ? 0 : Math.PI / 2) : 0 }; ok = false; }
         else { const y = lv.reduce((a, b) => Math.abs(b - hit.y) < Math.abs(a - hit.y) ? b : a); p = { t: type, x: cx, y, z: cz, r: type === 'roof' ? (Math.abs(Math.sin(q)) > .5 ? 0 : Math.PI / 2) : 0 }; ok = !list.some(q2 => (q2.t === type) && Math.abs(q2.x - cx) < .1 && Math.abs(q2.z - cz) < .1 && Math.abs(q2.y - y) < .5); } }
       else if (type === 'stairs') { const t = cellTops(cx, cz); const y = t.length ? t.reduce((a, b) => Math.abs(b - hit.y) < Math.abs(a - hit.y) ? b : a) : ground(cx, cz, .6); p = { t: type, x: cx, y, z: cz, r: q }; ok = !list.some(q2 => q2.t === 'stairs' && Math.abs(q2.x - cx) < .1 && Math.abs(q2.z - cz) < .1 && Math.abs(q2.y - y) < .5); }

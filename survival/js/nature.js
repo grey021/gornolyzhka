@@ -37,14 +37,15 @@ export function makeNature(scene, sh, trees) {
       if (t === 'stone' || t === 'stick' || t === 'mushroom') { const g2 = gAt(X, Z, .3); o.y = h - .01; o.tilt = g2; }
       list.push(o); }
     return { list }; };
-  const chunk = (cx, cz) => { const k = cx * 100000 + cz; let c = chunks.get(k); if (!c) { c = gen(cx, cz); chunks.set(k, c); } return c; };
+  const chunk = (cx, cz) => { const k = cx * 100000 + cz; let c = chunks.get(k); if (!c) { c = gen(cx, cz); c.cx = cx; c.cz = cz; chunks.set(k, c); } return c; };
+  const evict = (x, z) => { if (chunks.size < 1500) return; const cx = Math.floor(x / CH), cz = Math.floor(z / CH); for (const [k, c] of chunks) if (Math.max(Math.abs(c.cx - cx), Math.abs(c.cz - cz)) > 12) chunks.delete(k); };
   const alive = o => { const t = taken[o.key]; if (t === undefined) return true; if (now - t > RESP[o.t]) { delete taken[o.key]; return true; } return false; };
   const each = (x, z, r, f, all) => { for (let j = Math.floor((z - r) / CH); j <= Math.floor((z + r) / CH); j++) for (let i = Math.floor((x - r) / CH); i <= Math.floor((x + r) / CH); i++) for (const o of chunk(i, j).list) { if (Math.abs(o.x - x) > r || Math.abs(o.z - z) > r) continue; if (all || alive(o) || o.t === 'bush') f(o); } };
   const DIST = { stone: 70, stick: 70, mushroom: 55, grass: 110, bush: 160, boulder: 420 };
   return { each, get taken() { return taken; }, set taken(v) { taken = v || {}; }, setTime(t) { now = t; },
     take(o) { taken[o.key] = now; }, ripe: o => o.t !== 'bush' || alive(o),
     solids(x, z, r, f) { each(x, z, r + 3, o => { if ((o.t === 'boulder') && alive(o)) f(o); }); },
-    update(cam) { const cx = cam.x, cz = cam.z;
+    update(cam) { const cx = cam.x, cz = cam.z; evict(cx, cz);
       each(cx, cz, 420, o => { const d = Math.hypot(o.x - cx, o.z - cz); if (d > DIST[o.t]) return; if (o.t === 'bush') { (alive(o) ? P.bush : P.bushE).put(o.x, o.y, o.z, o.rot); return; } if (o.t === 'boulder') { if (!alive(o)) return; (o.big ? P.boulder2 : P.boulder).put(o.x, o.y, o.z, o.rot); return; } if (!alive(o)) return; P[o.t].put(o.x, o.y, o.z, o.rot, o.tilt ? Math.atan(o.tilt[0]) * .8 : 0); });
       trees.stumps(cx, cz, 160, s => P.stump.put(s.x, s.y, s.z, s.s * 3));
       for (const k in P) P[k].flush(); } };

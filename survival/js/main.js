@@ -103,7 +103,7 @@ const REFUND = id => RECIPES.find(r => r.o === id)?.need || {};
 function dismantle(a) { if (!a || a.k !== 'build') return; const p = a.p; build.remove(p); const id = p.t; for (const [k, v] of Object.entries(REFUND(id))) { const n = Math.max(k === 'wood' ? 1 : 0, Math.floor(v / 2)); if (n) GM.add(G, k, n); } if (p.t === 'chest' && G.chests[p.id]) { for (const s of G.chests[p.id]) if (s) GM.add(G, s.id, s.n); delete G.chests[p.id]; } audio?.chop(false); ui.hot(G); saveNow(); }
 // ---------- панели ----------
 let chestOpen = null;
-const lock = () => { if (mode === 'play' && !ui.open && !paused) canvas.requestPointerLock?.(); };
+const lock = () => { if (mode === 'play' && !ui.open && !paused) { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch (e) { } } };
 function openPanel(chest) { chestOpen = chest || null; ui.panel(G, chestOpen); document.exitPointerLock?.(); }
 function closePanel() { ui.close(); chestOpen = null; lock(); }
 const ui = makeUI({
