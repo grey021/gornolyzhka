@@ -16,7 +16,7 @@ import { makeMobs, KINDS } from './mobs.js';
 import { makeAudio } from './audio.js';
 import { makeDayNight, clock, CYCLE } from './daynight.js';
 import { makeUI } from './ui.js';
-import { Q as QL, GFX, saveGfx } from './quality.js';
+import { Q as QL, GFX, saveGfx, MAXPX, bootOk } from './quality.js';
 import { makeTouch, isTouch } from './touch.js';
 import * as GM from './game.js';
 const { ITEMS, RECIPES, HOT, SLOTS } = GM;
@@ -126,7 +126,7 @@ const ui = makeUI({
     if (s && ITEMS[s.id].eat) { GM.eat(G, i); audio?.eat(); } else if (i >= HOT) { const t = G.inv[G.sel]; G.inv[G.sel] = s; G.inv[i] = t; } else G.sel = i; ui.panel(G); ui.hot(G); },
   chestClick(i) { const c = chestOpen?.[i]; if (!c) return; const left = GM.add(G, c.id, c.n); if (left) c.n = left; else chestOpen[i] = null; if (c.d && !left) { const s = G.inv.find(q => q && q.id === c.id && q.d === ITEMS[c.id].dur); if (s) s.d = c.d; } ui.panel(G, chestOpen); ui.hot(G); saveNow(); },
   closePanel() { closePanel(); },
-  setQ(q) { GFX.q = q; saveGfx(); }, qPending: () => GFX.q !== QL.id, setRes(r) { GFX.res = r; saveGfx(); scale = 1; }, applyQ() { if (GFX.q !== QL.id) { if (mode === 'play') saveNow(); location.reload(); } },
+  setQ(q) { GFX.q = q; saveGfx(); }, qPending: () => GFX.q !== QL.id, setRes(r) { GFX.res = r; saveGfx(); scale = 1; }, applyQ() { if (GFX.q !== QL.id) { bootOk(); if (mode === 'play') saveNow(); location.reload(); } },
   craft(r) { const R = RECIPES[r]; if (GM.craft(G, R)) { audio?.craft(); const it = ITEMS[R.o]; if (it.tool === 'axe') G.seen.axe = 1; if (['spear', 'bow', 'bonesword', 'club'].includes(it.tool) || R.o === 'arrow') G.seen.weapon = 1; const k = G.inv.findIndex(s => s && s.id === R.o); if (k >= 0 && k < HOT && (it.tool || it.place)) G.sel = k; ui.panel(G, chestOpen); ui.hot(G); saveNow(); } } });
 const tc = makeTouch({ I, look: (dx, dy) => { if (mode === 'play' && !paused && !ui.open && !S.dead) player.look(dx, dy); }, use: () => { if (mode === 'play' && !paused && !ui.open && !S.dead) useHeld(); },
   act: () => { if (!S.dead) { const a = aim(); if (a) interact(a); } }, del: () => dismantle(aim()), bag: () => { if (ui.open) closePanel(); else if (!S.dead) openPanel(); }, pause: () => pause(), wake: () => audio?.ctx.resume() });
@@ -134,7 +134,7 @@ const setTouch = v => { if (v === ui.touch) return; ui.setTouch(v); ui.hot(G); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(true); else if (e.pointerType === 'mouse' && ui.touch && !isTouch()) setTouch(false); }, { capture: true });
 let tcOn = null; const tcSync = () => { const v = ui.touch && mode === 'play' && !paused && !ui.open && !S.dead; if (v !== tcOn) { tcOn = v; tc.show(v); } if (v) tc.tick(); };
 const fadeTo = f => { ui.fade(1); setTimeout(() => { f(); ui.fade(0); }, 380); };
-ui.menu(true, !!GM.load());
+ui.menu(true, !!GM.load()); if (GFX.recovered) setTimeout(() => ui.msg('Прошлый запуск не справился с графикой,\nпоэтому настройки снижены. Их можно вернуть в «Графике»', 7), 900);
 // ---------- ввод ----------
 const KEY = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
 addEventListener('keydown', e => { if (KEY[e.code]) { I[KEY[e.code]] = 1; e.preventDefault(); } if (mode !== 'play') return;
@@ -161,7 +161,7 @@ const VIEWS = [[300, -3000, 60, 0, -8, 62], [470, -4400, 2.2, -20, -2, 62], [-40
 const menuCam = dt => { menuT += dt; const k = Math.floor(menuT / 10) % VIEWS.length, q = (menuT % 10) / 10 - .5, v = VIEWS[k]; if (frame && Math.floor((menuT - dt) / 10) !== Math.floor(menuT / 10)) world.cut(); const yaw = (v[3] + q * 6) * Math.PI / 180, x = v[0] - Math.sin(yaw) * q * 8, z = v[1] - Math.cos(yaw) * q * 8; cam.position.set(x, Math.max(hAt(x, z), wAt(x, z)) + v[2], z); cam.rotation.set(v[4] * Math.PI / 180, yaw, 0, 'YXZ'); cam.fov = v[5]; };
 // ---------- цикл ----------
 let scale = 1, cap = 1.3, ema = 16, tA = 0, nF = 0, nS = 0, lastT = performance.now(), saveT = 0, envT = 0; const env = { alt: 0, river: 0, fire: 0, birds: 0 };
-function step(dt) { tcSync(); const live = mode === 'play' && !paused && !ui.open && !S.dead;
+let playT = 0; function step(dt) { tcSync(); if (mode === 'play' && playT < 20 && (playT += dt) >= 20) bootOk(); // игра проработала 20 с — настройки безопасны const live = mode === 'play' && !paused && !ui.open && !S.dead;
   if (mode === 'play' && !paused) { if (live) { const was = world.night(); G.tod = (G.tod + dt / CYCLE) % 1; if (G.tod < dt / CYCLE) G.dayN++; dn.update(G.tod); if (world.night() !== was) say(was ? 'Светает' : 'Темнеет. Ночью лешаки выходят из леса', 3); } player.update(dt, live); nature.setTime(G.t);
     const fire = build.fires.some(f => Math.hypot(f.x - S.p.x, f.z - S.p.z) < 4.5), held = GM.held(G), torch = held && held.id === 'torch';
     const cold = Math.max(S.onSnow > .45 ? .6 + .4 * S.onSnow : 0, Math.max(0, (S.p.y - 250) / 500)) * (build.floorAt(S.p.x, S.p.z, S.p.y + .1) > -1e8 && build.list.some(p => p.t === 'roof' && Math.abs(p.x - S.p.x) < 1.6 && Math.abs(p.z - S.p.z) < 1.6) ? .3 : 1);
@@ -182,7 +182,7 @@ function step(dt) { tcSync(); const live = mode === 'play' && !paused && !ui.ope
     audio?.update(dt, env); saveT += dt; if (saveT > 20 && live) { saveT = 0; saveNow(); } }
   else if (mode === 'menu') menuCam(dt); }
 function loop(now) { requestAnimationFrame(loop); const raw = now - lastT; lastT = now; if (Q.has('shot')) return; const dt = Math.max(0, Math.min(.05, raw / 1000)); ema += (Math.min(raw, 100) - ema) * .04; tA += raw; nF++; if (raw > 19.5) nS++; if (tA > 1500) { const q = nS / nF; tA = nF = nS = 0; if (q > .35) { cap = Math.max(.6, scale - .04); scale = Math.max(.5, scale - .1); } else if (q < .08) { cap = Math.min(1.3, cap + .01); scale = Math.min(cap, scale + .04); } }
-  const pr = GFX.res === 'auto' ? Math.min(devicePixelRatio, QL.pr) * scale : devicePixelRatio * GFX.res, w = Math.max(320, Math.round(innerWidth * pr / 8) * 8), h = Math.max(180, Math.round(innerHeight * pr / 8) * 8); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+  const pr = GFX.res === 'auto' ? Math.min(devicePixelRatio, QL.pr) * scale : devicePixelRatio * GFX.res, k = Math.min(1, Math.sqrt(MAXPX / Math.max(1, innerWidth * innerHeight * pr * pr))), w = Math.max(320, Math.round(innerWidth * pr * k / 8) * 8), h = Math.max(180, Math.round(innerHeight * pr * k / 8) * 8); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
   step(paused ? 0 : dt); const c = cutNext; cutNext = false; post.fin.uniforms.frost.value = 0;
   { const d = new THREE.Vector3(); cam.getWorldDirection(d); const sn = Math.max(snowAt(cam.position.x, cam.position.z), snowAt(cam.position.x + d.x * 150, cam.position.z + d.z * 150) * .8), sc = dn.cur?.scale ?? 1, tgt = (1.32 - .5 * sn) * Math.min(30, Math.max(1, Math.pow(1 / sc, .6))); post.fin.uniforms.ex.value += (tgt - post.fin.uniforms.ex.value) * Math.min(1, dt * 1.5); } renderFrame(w, h, paused ? 0 : dt, c || frame === 0); }
 // ---------- отладка и проверки ----------
