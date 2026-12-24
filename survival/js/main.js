@@ -16,6 +16,7 @@ import { makeMobs, KINDS } from './mobs.js';
 import { makeAudio } from './audio.js';
 import { makeDayNight, clock, CYCLE } from './daynight.js';
 import { makeUI } from './ui.js';
+import { makeTouch, isTouch } from './touch.js';
 import * as GM from './game.js';
 const { ITEMS, RECIPES, HOT, SLOTS } = GM;
 const Q = new URLSearchParams(location.search), canvas = document.getElementById('c');
@@ -25,8 +26,8 @@ const gl = renderer.getContext(); ['EXT_color_buffer_float', 'OES_texture_float_
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .08, 50000), dummy = Object.assign(new THREE.Camera(), { _reversedDepth: true });
 const texL = (f, an = 8, base = CFG.tex) => new Promise((ok, no) => new THREE.TextureLoader().load(base + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; netMark(f); ok(t); }, undefined, no));
 const dn = makeDayNight(); dn.update(.5, true);
-const [pow, rock, rockA, noise, br, brN, brU, wood, woodA, lf, lfN] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), texL('leaf.webp', 4, CFG.stex), texL('leaf_n.webp', 4, CFG.stex), loadTerrain()]);
-U.uPow.value = pow; U.uRock.value = rock; U.uRockA.value = rockA; U.uNoise.value = noise; U.uTreeR.value = TREE_R; initMesh({ wood, woodA });
+const [pow, rock, rockA, noise, br, brN, brU, wood, woodA, lf, lfN, trk] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), texL('leaf.webp', 4, CFG.stex), texL('leaf_n.webp', 4, CFG.stex), texL('tracks.webp'), loadTerrain()]);
+U.uPow.value = pow; U.uTrk.value = trk; U.uRock.value = rock; U.uRockA.value = rockA; U.uNoise.value = noise; U.uTreeR.value = TREE_R; initMesh({ wood, woodA });
 const terrain = makeTerrain(scene), water = makeWater(scene), grass = makeGrass(scene), sky = makeSky(scene), post = makePost(renderer), shadows = makeShadows(renderer);
 const trees = await makeTrees(renderer, scene, shadows, br, brN, brU, lf, lfN);
 const build = makeBuild(scene, shadows), nature = makeNature(scene, shadows, trees);
@@ -39,14 +40,15 @@ const S = player.S, I = player.I;
 let frame = 0; const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const P = new THREE.Matrix4(), Vm = new THREE.Matrix4(), VP = new THREE.Matrix4(), CP = new THREE.Matrix4(), fwd = new THREE.Vector3();
 export function renderFrame(w, h, dt, all) {
-  post.resize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); Vm.copy(cam.matrixWorld).invert(); const f = 1 / Math.tan(cam.fov * Math.PI / 360), n = .08; P.set(f / cam.aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, n, 0, 0, -1, 0);
+  const fov0 = cam.fov, asp = w / h; if (asp < 1.2) cam.fov = 2 * Math.atan(Math.tan(fov0 * Math.PI / 360) * Math.pow(1.2 / asp, .6)) * 180 / Math.PI;
+  post.resize(w, h); cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); Vm.copy(cam.matrixWorld).invert(); const f = 1 / Math.tan(cam.fov * Math.PI / 360), n = .08; P.set(f / cam.aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, n, 0, 0, -1, 0);
   U.uPVP.value.copy(U.uVP.value); VP.multiplyMatrices(P, Vm); U.uVP.value.copy(VP); if (all) U.uPVP.value.copy(VP); sky.uniforms.uIVP.value.copy(VP).invert(); CP.multiplyMatrices(cam.projectionMatrix, Vm);
   frame++; const j = frame % 16 + 1; U.uJit.value.set((halton(j, 2) - .5) * 2 / w, (halton(j, 3) - .5) * 2 / h); U.uFrame.value = frame % 4096; U.uTime.value += dt; U.uRes.value.set(w, h); U.uCam.value.copy(cam.position); cam.getWorldDirection(fwd);
   { const F = U.uFire.value, list = build.fires.map(f => [f, Math.hypot(f.x - cam.position.x, f.z - cam.position.z)]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < 4; i++) { const q = i < 3 && list[i]; if (q) F[i].set(q[0].x, q[0].y + .5, q[0].z, 4.5 * (.85 + .15 * Math.sin(U.uTime.value * 11 + i) * Math.sin(U.uTime.value * 7.3))); else F[i].w = 0; } const h = GM.held(G); if (mode === 'play' && h && h.id === 'torch') { const e = player.eye(), d = player.dir(); F[3].set(e.x + d.x * .6 + Math.cos(S.yaw) * .3, e.y - .1, e.z + d.z * .6 - Math.sin(S.yaw) * .3, 2.6 * (.9 + .1 * Math.sin(U.uTime.value * 13))); } }
   renderer.info.reset(); trees.update(CP, cam.position); nature.update(cam.position); mobs.draw(); build.flames(U.uTime.value);
   shadows.update(cam.position, fwd, all, i => { trees.shadow(i, cam.position); }); terrain.update(CP, cam.position);
   renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, dummy);
-  const s = SUN.clone().multiplyScalar(1e4).add(cam.position).applyMatrix4(CP); const vis = s.z < 1 && Math.abs(s.x) < 1.25 && Math.abs(s.y) < 1.25 ? 1 : 0; post.fin.uniforms.sunS.value.set(s.x * .5 + .5, s.y * .5 + .5); post.fin.uniforms.sunV.value = vis; post.render(null, frame);
+  const s = SUN.clone().multiplyScalar(1e4).add(cam.position).applyMatrix4(CP); const vis = s.z < 1 && Math.abs(s.x) < 1.25 && Math.abs(s.y) < 1.25 ? 1 : 0; post.fin.uniforms.sunS.value.set(s.x * .5 + .5, s.y * .5 + .5); post.fin.uniforms.sunV.value = vis; post.render(null, frame); cam.fov = fov0;
 }
 // ---------- точка появления: сухо, ровно, у воды в долине ----------
 function findSpawn(x0, z0) { for (let r = 0; r < 400; r += 6) for (let a = 0; a < 6.28; a += .5) { const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, h = hAt(x, z), g = gAt(x, z, 2); if (wAt(x, z) > h - .6 || Math.hypot(...g) > .25 || trees.near(x, z, 2.5) || snowAt(x, z) > .2) continue; return [x, z]; } return [x0, z0]; }
@@ -105,18 +107,25 @@ const REFUND = id => RECIPES.find(r => r.o === id)?.need || {};
 function dismantle(a) { if (!a || a.k !== 'build') return; const p = a.p; build.remove(p); const id = p.t; for (const [k, v] of Object.entries(REFUND(id))) { const n = Math.max(k === 'wood' ? 1 : 0, Math.floor(v / 2)); if (n) GM.add(G, k, n); } if (p.t === 'chest' && G.chests[p.id]) { for (const s of G.chests[p.id]) if (s) GM.add(G, s.id, s.n); delete G.chests[p.id]; } audio?.chop(false); ui.hot(G); saveNow(); }
 // ---------- панели ----------
 let chestOpen = null;
-const lock = () => { if (mode === 'play' && !ui.open && !paused) { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch (e) { } } };
+const lock = () => { if (!ui.touch && mode === 'play' && !ui.open && !paused) { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch (e) { } } };
 function openPanel(chest) { chestOpen = chest || null; ui.panel(G, chestOpen); document.exitPointerLock?.(); }
 function closePanel() { ui.close(); chestOpen = null; lock(); }
 const ui = makeUI({
-  go(fresh) { if (mode === 'play' && !fresh) { paused = false; ui.menu(false); ui.hudOn(true); audio?.ctx.resume(); lock(); return; } if (!audio) { try { audio = makeAudio(); } catch (e) { console.warn(e); } } audio?.ctx.resume(); ui.menu(false); paused = false; ui.hudOn(true);
+  go(fresh) { if (ui.touch && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+    if (mode === 'play' && !fresh) { paused = false; ui.menu(false); ui.hudOn(true); audio?.ctx.resume(); lock(); return; } if (!audio) { try { audio = makeAudio(); } catch (e) { console.warn(e); } } audio?.ctx.resume(); ui.menu(false); paused = false; ui.hudOn(true);
     if (fresh || !GM.load()) { mode = 'play'; fadeTo(() => { newGame(); ui.msg('Вы в долине. Лето внизу, снег наверху.\nСоберите палки, камни и траву', 4.5); }); } else { mode = 'play'; fadeTo(() => { resume(); ui.msg('С возвращением', 2); }); } lock(); },
   respawn() { const sp = G.spawn || [G.start[0], hAt(G.start[0], G.start[1]), G.start[1]]; G.hp = 60; G.food = Math.max(G.food, 50); G.water = Math.max(G.water, 50); G.warm = 80; G.stam = 100; S.dead = false; ui.dead(false); fadeTo(() => { player.place(sp[0], sp[2], S.yaw); S.p.y = Math.max(S.p.y, sp[1]); }); lock(); },
   select(i) { G.sel = i; ui.hot(G); },
   invClick(i) { const s = G.inv[i]; if (chestOpen) { if (!s) return; const st = ITEMS[s.id].tool ? 1 : ITEMS[s.id].st || 1; for (let k = 0; k < chestOpen.length && G.inv[i]; k++) { const c = chestOpen[k]; if (c && c.id === s.id && c.n < st) { const m = Math.min(st - c.n, s.n); c.n += m; s.n -= m; if (!s.n) G.inv[i] = null; } } if (G.inv[i]) { const e = chestOpen.indexOf(null); if (e >= 0) { chestOpen[e] = G.inv[i]; G.inv[i] = null; } } ui.panel(G, chestOpen); ui.hot(G); saveNow(); return; }
     if (s && ITEMS[s.id].eat) { GM.eat(G, i); audio?.eat(); } else if (i >= HOT) { const t = G.inv[G.sel]; G.inv[G.sel] = s; G.inv[i] = t; } else G.sel = i; ui.panel(G); ui.hot(G); },
   chestClick(i) { const c = chestOpen?.[i]; if (!c) return; const left = GM.add(G, c.id, c.n); if (left) c.n = left; else chestOpen[i] = null; if (c.d && !left) { const s = G.inv.find(q => q && q.id === c.id && q.d === ITEMS[c.id].dur); if (s) s.d = c.d; } ui.panel(G, chestOpen); ui.hot(G); saveNow(); },
+  closePanel() { closePanel(); },
   craft(r) { const R = RECIPES[r]; if (GM.craft(G, R)) { audio?.craft(); const it = ITEMS[R.o]; if (it.tool === 'axe') G.seen.axe = 1; if (['spear', 'bow', 'bonesword', 'club'].includes(it.tool) || R.o === 'arrow') G.seen.weapon = 1; const k = G.inv.findIndex(s => s && s.id === R.o); if (k >= 0 && k < HOT && (it.tool || it.place)) G.sel = k; ui.panel(G, chestOpen); ui.hot(G); saveNow(); } } });
+const tc = makeTouch({ I, look: (dx, dy) => { if (mode === 'play' && !paused && !ui.open && !S.dead) player.look(dx, dy); }, use: () => { if (mode === 'play' && !paused && !ui.open && !S.dead) useHeld(); },
+  act: () => { if (!S.dead) { const a = aim(); if (a) interact(a); } }, del: () => dismantle(aim()), bag: () => { if (ui.open) closePanel(); else if (!S.dead) openPanel(); }, pause: () => pause(), wake: () => audio?.ctx.resume() });
+const setTouch = v => { if (v === ui.touch) return; ui.setTouch(v); ui.hot(G); }; setTouch(isTouch());
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(true); else if (e.pointerType === 'mouse' && ui.touch && !isTouch()) setTouch(false); }, { capture: true });
+let tcOn = null; const tcSync = () => { const v = ui.touch && mode === 'play' && !paused && !ui.open && !S.dead; if (v !== tcOn) { tcOn = v; tc.show(v); } if (v) tc.tick(); };
 const fadeTo = f => { ui.fade(1); setTimeout(() => { f(); ui.fade(0); }, 380); };
 ui.menu(true, !!GM.load());
 // ---------- ввод ----------
@@ -141,11 +150,11 @@ Object.assign(world, { onStep: run => audio?.step(S.wade > .2 ? 'water' : S.onSn
   onMobAttack: (m, dmg) => { if (S.dead || mode !== 'play') return; G.hp -= dmg; S.hurt = 1; audio?.hurt(); hurtK = 1; } });
 let hurtK = 0;
 // ---------- облёт в меню ----------
-const VIEWS = [[1180, -4700, 6, 200, -3, 58], [600, -3900, 40, 160, -6, 60], [-200, 800, 4, 20, -2, 62], [1700, -5500, 12, -20, -4, 55]];
+const VIEWS = [[300, -3000, 60, 0, -8, 62], [470, -4400, 2.2, -20, -2, 62], [-40, -1500, 3, 180, -4, 60], [0, 600, 3, 0, -5, 60]];
 const menuCam = dt => { menuT += dt; const k = Math.floor(menuT / 10) % VIEWS.length, q = (menuT % 10) / 10 - .5, v = VIEWS[k]; if (frame && Math.floor((menuT - dt) / 10) !== Math.floor(menuT / 10)) world.cut(); const yaw = (v[3] + q * 6) * Math.PI / 180, x = v[0] - Math.sin(yaw) * q * 8, z = v[1] - Math.cos(yaw) * q * 8; cam.position.set(x, Math.max(hAt(x, z), wAt(x, z)) + v[2], z); cam.rotation.set(v[4] * Math.PI / 180, yaw, 0, 'YXZ'); cam.fov = v[5]; };
 // ---------- цикл ----------
 let scale = 1, cap = 1.3, ema = 16, tA = 0, nF = 0, nS = 0, lastT = performance.now(), saveT = 0, envT = 0; const env = { alt: 0, river: 0, fire: 0, birds: 0 };
-function step(dt) { const live = mode === 'play' && !paused && !ui.open && !S.dead;
+function step(dt) { tcSync(); const live = mode === 'play' && !paused && !ui.open && !S.dead;
   if (mode === 'play' && !paused) { if (live) { const was = world.night(); G.tod = (G.tod + dt / CYCLE) % 1; if (G.tod < dt / CYCLE) G.dayN++; dn.update(G.tod); if (world.night() !== was) say(was ? 'Светает' : 'Темнеет. Ночью лешаки выходят из леса', 3); } player.update(dt, live); nature.setTime(G.t);
     const fire = build.fires.some(f => Math.hypot(f.x - S.p.x, f.z - S.p.z) < 4.5), held = GM.held(G), torch = held && held.id === 'torch';
     const cold = Math.max(S.onSnow > .45 ? .6 + .4 * S.onSnow : 0, Math.max(0, (S.p.y - 250) / 500)) * (build.floorAt(S.p.x, S.p.z, S.p.y + .1) > -1e8 && build.list.some(p => p.t === 'roof' && Math.abs(p.x - S.p.x) < 1.6 && Math.abs(p.z - S.p.z) < 1.6) ? .3 : 1);

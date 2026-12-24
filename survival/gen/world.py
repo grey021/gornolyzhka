@@ -183,7 +183,17 @@ def snowmap(H):
     sm = gaussian_filter(H, 3); gz, gx = np.gradient(sm, CELL); n = np.stack([-gx, np.ones_like(sm), -gz], 0); n /= np.linalg.norm(n, axis=0)
     sh = np.array([SUN[0], SUN[2]]); sh /= np.linalg.norm(sh); asp = -(n[0] * sh[0] + n[2] * sh[1]) / np.maximum(1e-3, np.hypot(n[0], n[2])) * ss(.05, .3, np.hypot(n[0], n[2]))
     line = 130 + 110 * (fbm(X / 700, Z / 700, 3, 301) - .5) * 2 - 30 * (fbm(X / 90, Z / 90, 2, 311) - .5)
-    return ss(line - 70, line + 70, H + 170 * asp).astype(np.float32)
+    return np.maximum(ss(line - 70, line + 70, H + 170 * asp), winter(X, Z)).astype(np.float32)
+
+# гора горнолыжки (север карты) остаётся зимней, как в оригинале; лето начинается ниже
+def winter(X, Z):
+    return ss(-2850, -2150, Z + 260 * (fbm(X / 500, Z / 500, 3, 351) - .5) * 2 + 60 * (fbm(X / 80, Z / 80, 2, 353) - .5))
+
+# трасса горнолыжки: та же кривая, что в js/common.js
+def pisteX(z):
+    t = (1100 - z) / 2200; e = ss(-.02, .12, t) * (1 - ss(.9, 1, t)); return e * (150 * np.sin(t * 7.4 + .3) + 60 * np.sin(t * 15.1 + 1.2))
+def pisteW(z):
+    t = (1100 - z) / 2200; return 25 + 9 * np.sin(t * 11 + 2) + 5 * np.sin(t * 23) + 26 * (1 - ss(0, .07, t)) + 50 * ss(.93, 1, t)
 
 # ---------- 5. реки и озёра на полной сетке ----------
 def chaikin(P, it=3):
@@ -206,7 +216,7 @@ def water(H, snow):
         if sz[k] < 150: continue
         jj, ii = np.nonzero(lab == k); x = CX + ((ii + .5) / L - .5) * S; z = CZ + ((jj + .5) / L - .5) * S
         nearb = (np.abs(np.maximum(np.abs(x), np.abs(z)) - 2048) < 140).any(); edge = (np.maximum(np.abs(x - CX), np.abs(z - CZ)) > S / 2 - 250).any()
-        if not nearb and not edge: keep[k] = True
+        if not nearb and not edge and (z > -2500).mean() < .2: keep[k] = True
     lk = keep[lab] & (lab > 0)
     # ненужные впадины засыпаем: ровные лужайки вместо болот
     up = lambda A: np.kron(A, np.ones((4, 4), A.dtype))
@@ -313,7 +323,11 @@ def masks(H, W, snow):
     grove = ss(.48, .62, fbm(X / 160, Z / 160, 3, 431) * .7 + fbm(X / 40, Z / 40, 2, 441) * .3)
     vb = ss(-560, -660, H)
     d = d * (1 - vb) + np.maximum(grove, ss(.55, 1.0, q) * .9) * vb
-    d *= 1 - ss(line - 70, line + 25, H); d *= 1 - ss(.8, 1.05, sl); d *= ss(4, 14, dw); d *= 1 - snow * .55
+    d *= 1 - ss(line - 70, line + 25, H); d *= 1 - ss(.8, 1.05, sl); d *= ss(4, 14, dw)
+    wz = winter(X, Z); d *= 1 - snow * .55 * (1 - wz)
+    # трасса горнолыжки свободна от леса, как в оригинале
+    zc = np.clip(Z, -1100, 1100); out = np.maximum(0, np.maximum(Z - 1100, -1100 - Z)); dp = np.hypot(X - pisteX(zc), out); w = pisteW(zc)
+    d *= ss(w + 5, w + 17, dp + 8 * (fbm(X / 13, Z / 13, 1, 461) - .5))
     shore = ss(9, 1.5, dw) * (1 - ss(.35, .7, sl))
     return sv, ao, d.astype(np.float32), shore.astype(np.float32)
 

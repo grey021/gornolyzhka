@@ -1,6 +1,6 @@
 // Ели из горнолыжки: меш вблизи, импосторы вдаль. Лес подгружается кусками вокруг игрока, деревья можно рубить
 import * as THREE from 'three';
-import { U, SUN, mat, rng, ss, lerp, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js';
+import { U, SUN, mat, rng, ss, lerp, vnoise, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js';
 import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js';
 const VARS = [{ H: 17, W: 2.75, wh: .36, seed: 3, top: 1.05 }, { H: 14, W: 1.9, wh: .33, seed: 11, top: .9 }, { H: 6.5, W: 1.55, wh: .24, seed: 23, top: .85 }, { H: 15, W: 2.6, seed: 31, birch: 1 }];
 const AZ = 12, TW = 192, TH = 384; // импосторы: 12 азимутов × 2 возвышения × (снег, лето) у елей, береза — только лето
@@ -48,10 +48,10 @@ export async function makeTrees(renderer, scene, sh, br, brN, brU, lf, lfN) {
   // ---- куски леса: детерминированное размещение, срубленные помним
   const chunks = new Map(), cut = new Set(), CELL = 32, PER = CH / CELL;
   const gen = (cx, cz) => { const R = rng(cx * 73856093 ^ cz * 19349663 ^ 0x5bd1e995), st = 6, list = [], stumps = [], cells = [...Array(PER * PER)].map(() => []); let id = 0;
-    for (let z = cz * CH; z < (cz + 1) * CH; z += st) for (let x = cx * CH; x < (cx + 1) * CH; x += st) { const X = x + R() * st, Z = z + R() * st, r1 = R(), r2 = R(), r3 = R(), r4 = R(), k = id++; if (r1 > .52 || !inWorld(X, Z, 60)) continue; const d = forestAt(X, Z); if (r1 > d * .62) continue; const h = hAt(X, Z); if (cut.has(cx + ',' + cz + ',' + k)) { stumps.push({ x: X, y: h, z: Z, r: .32, s: .8 + .3 * r3 }); continue; } if (wAt(X, Z) > h - .4) continue; const g = gAt(X, Z, 2), sl = Math.hypot(g[0], g[1]); if (sl > 1.05) continue;
+    for (let z = cz * CH; z < (cz + 1) * CH; z += st) for (let x = cx * CH; x < (cx + 1) * CH; x += st) { const X = Math.min((cx + 1) * CH - .01, Math.max(cx * CH, x + (R() * 1.5 - .25) * st)), Z = Math.min((cz + 1) * CH - .01, Math.max(cz * CH, z + (R() * 1.5 - .25) * st)), r1 = R(), r2 = R(), r3 = R(), r4 = R(), k = id++; if (r1 > .52 || !inWorld(X, Z, 60)) continue; const d = forestAt(X, Z) * (.5 + .95 * vnoise(X / 21 + 7.3, Z / 21 - 2.1)); if (r1 > d * .62) continue; const h = hAt(X, Z); if (cut.has(cx + ',' + cz + ',' + k)) { stumps.push({ x: X, y: h, z: Z, r: .32, s: .8 + .3 * r3 }); continue; } if (wAt(X, Z) > h - .4) continue; const g = gAt(X, Z, 2), sl = Math.hypot(g[0], g[1]); if (sl > 1.05) continue;
       const edge = 1 - ss(.15, .8, d), sn = snowAt(X, Z), pb = (ss(-540, -690, h) * .7 + ss(-380, -540, h) * .25) * (1 - ss(.15, .4, sn)), v = R() < pb ? 3 : r2 < .20 + edge * .45 ? 2 : r2 < .62 ? 1 : 0; const s = (.72 + .55 * r3) * lerp(1, .62, ss(230, 400, h)) * (v === 2 ? .55 + .8 * r4 : 1); if (v === 3) { /* берёза без снега */ }
       const t = { x: X, y: h - .25 - .2 * sl, z: Z, s, v, rot: r4 * 6.2832 + r3, tint: r2, snow: ss(.35, .65, sn) * (.55 + .45 * r3), lx: (r3 - .5) * .05, r: VARS[v].H * .014 * s + .12, d: 0, key: cx + ',' + cz + ',' + k, hp: v === 2 ? 3 : v === 3 ? 4 : 5 };
-      list.push(t); cells[Math.min(PER - 1, Math.floor((X - cx * CH) / CELL)) + Math.min(PER - 1, Math.floor((Z - cz * CH) / CELL)) * PER].push(t); }
+      list.push(t); cells[Math.max(0, Math.min(PER - 1, Math.floor((X - cx * CH) / CELL))) + Math.max(0, Math.min(PER - 1, Math.floor((Z - cz * CH) / CELL))) * PER].push(t); }
     return { cx, cz, list, cells, stumps, used: 0 }; };
   const chunk = (cx, cz) => { const k = cx * 100000 + cz; let c = chunks.get(k); if (!c) { c = gen(cx, cz); chunks.set(k, c); } return c; };
   const each = (x, z, r, f) => { for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) { const cx = Math.floor(i / PER), cz = Math.floor(j / PER), c = chunk(cx, cz).cells[(i - cx * PER) + (j - cz * PER) * PER]; for (const t of c) if (!t.dead) f(t); } };

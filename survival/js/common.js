@@ -9,7 +9,7 @@ export const U = { // единый набор: материалы ссылают
   uVP: { value: new THREE.Matrix4() }, uPVP: { value: new THREE.Matrix4() }, uJit: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uFrame: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uSM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null }, uCR: { value: new THREE.Vector3(14, 80, 480) },
   uH: { value: null }, uHG: { value: null }, uHL: { value: null }, uFH: { value: null }, uFG: { value: null }, uFL: { value: null },
-  uPow: { value: null }, uRock: { value: null }, uRockA: { value: null }, uNoise: { value: null }, uHX: { value: null }, uHW: { value: null }, uTreeR: { value: 1300 }, uBake: { value: 1 }, uNight: { value: 0 }, uFire: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e4, 0, 0)) },
+  uPow: { value: null }, uRock: { value: null }, uRockA: { value: null }, uTrk: { value: null }, uNoise: { value: null }, uHX: { value: null }, uHW: { value: null }, uTreeR: { value: 1300 }, uBake: { value: 1 }, uNight: { value: 0 }, uFire: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e4, 0, 0)) },
 };
 
 // ---------- небо: считается в sky.js, здесь — раскладка по юниформам ----------
@@ -56,7 +56,9 @@ float shadowAt(vec3 p,vec3 n,float nb){vec3 d=p-uCam;float D=length(d);float a=i
 `;
 
 export const GLSL_TERRA = /* glsl */`
-uniform sampler2D uH,uHG,uHL,uHX,uHW,uFH,uFG,uFL,uPow,uRock,uRockA,uNoise; uniform float uTreeR;
+uniform sampler2D uH,uHG,uHL,uHX,uHW,uFH,uFG,uFL,uPow,uRock,uRockA,uNoise,uTrk; uniform float uTreeR;
+float pisteX(float z){float t=(1100.-z)/2200.;float e=smoothstep(-.02,.12,t)*(1.-smoothstep(.9,1.,t));return e*(150.*sin(t*7.4+.3)+60.*sin(t*15.1+1.2));}
+float pisteW(float z){float t=(1100.-z)/2200.;return 25.+9.*sin(t*11.+2.)+5.*sin(t*23.)+26.*(1.-smoothstep(0.,.07,t))+50.*smoothstep(.93,1.,t);}
 const float NR=${WS}.,FR=${FAR}.,TN=${WN}.,FN=${N}.; const vec2 WC=vec2(${WCX}.,${WCZ}.);
 float bsp(sampler2D t,vec2 uv){vec2 c=uv*TN-.5,i=floor(c),f=c-i,f2=f*f,f3=f2*f;vec2 w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3;vec2 a=w0+w1,b=w2+w3;vec2 u0=(i-.5+w1/a)/TN,u1=(i+1.5+w3/b)/TN;
  return a.y*(a.x*textureLod(t,u0,0.).r+b.x*textureLod(t,vec2(u1.x,u0.y),0.).r)+b.y*(a.x*textureLod(t,vec2(u0.x,u1.y),0.).r+b.x*textureLod(t,u1,0.).r);}

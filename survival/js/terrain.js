@@ -45,8 +45,19 @@ vec3 shadeTerrain(vec3 p,vec2 g,vec4 L,vec4 X,float wl,bool nearM){
  float shc=1.;if(d<uCR.z)shc=shadowAt(p,G,1.);
  // --- снег: пухляк трёх масштабов, как на склоне горнолыжки
  vec3 col=vec3(0);
- if(sn>0.){vec4 a1=texture(uPow,P/8.),a2=texture(uPow,mat2(.8,.6,-.6,.8)*P/41.),a3=texture(uPow,mat2(.6,-.8,.8,.6)*P/233.);vec2 dg=(a1.rg*2.-1.)*.52*(1.-smoothstep(60.,260.,d)*.6)+((a2.rg*2.-1.)*mat2(.8,.6,-.6,.8))*.34+((a3.rg*2.-1.)*mat2(.6,-.8,.8,.6))*.26;
-  vec2 gg=g+dg*(1.-smoothstep(.9,1.4,s)*.6);vec3 N_=normalize(vec3(-gg.x,1,-gg.y));vec3 alb=vec3(.895,.915,.94)*(1.-.035*nz2.g);col=snowLit(p,N_,G,V,d,alb,sun*shc,ao*mix(1.,a1.a,.55),0.);}
+ float piste=0.,lane=0.;if(nearM&&abs(p.z)<1160.){float zc=clamp(p.z,-1100.,1100.);float dp=length(vec2(p.x-pisteX(zc),max(0.,abs(p.z)-1100.)));piste=1.-smoothstep(pisteW(zc)-6.,pisteW(zc)+1.,dp+6.*(nz2.r-.5));piste*=sn;}
+ if(sn>0.){float off=1.-piste,cav=1.,comp=0.,use=0.;vec2 dg=vec2(0);vec4 a1=texture(uPow,P/8.),a2=texture(uPow,mat2(.8,.6,-.6,.8)*P/41.),a3=texture(uPow,mat2(.6,-.8,.8,.6)*P/233.);
+  dg+=(a1.rg*2.-1.)*mix(.10,.52,off)*(1.-smoothstep(60.,260.,d)*.6);dg+=((a2.rg*2.-1.)*mat2(.8,.6,-.6,.8))*mix(.05,.34,off);dg+=((a3.rg*2.-1.)*mat2(.6,-.8,.8,.6))*.26*off;cav*=mix(1.,a1.a,.55*off);
+  // --- трасса горнолыжки: вельвет ратрака, как в оригинале
+  if(piste>0.){float cx=pisteX(p.z),dx=(pisteX(p.z+2.)-cx)*.5;vec2 q=vec2(p.x-cx,p.z);use=smoothstep(.30,.62,nz.b*.55+nz2.r*.45+.10);
+   float wob=.018*sin(q.y*.7+q.x)+.03*(nz2.g-.5);float u=(q.x+wob)/.05,fp=fwidth(u);float cd=(1.-smoothstep(.22,.55,fp))*(1.-.86*use);float lx=fract(q.x/5.4);lane=h12(vec2(floor(q.x/5.4),3.));float seam=exp(-sq((lx-.5)*5.4/.10));
+   vec2 pg=vec2(cos(u*2.*PI)*.62*cd*(1.-seam)*(.65+.7*nz2.b),0.);pg.x+=(lx-.5)*5.4/.10*seam*.30*(1.-.6*use);
+   vec4 t1=texture(uTrk,q/16.),t2=texture(uTrk,vec2(-q.x,q.y)/22.7+vec2(.31,.17)),t3=texture(uTrk,vec2(q.x,q.y)/61.+.5);
+   pg+=(t1.rg*2.-1.)*(.25+.75*use)*.95;pg+=(t2.rg*2.-1.)*vec2(-1,1)*smoothstep(.35,.7,nz2.b+.3*use)*.8;pg+=(t3.rg*2.-1.)*.25;
+   cav*=mix(1.,t1.a,.8);pg.y-=pg.x*dx;dg+=pg*piste;comp=piste*(1.-.5*use);}
+  vec2 gg=g+dg*(1.-smoothstep(.9,1.4,s)*.6);vec3 N_=normalize(vec3(-gg.x,1,-gg.y));vec3 alb=vec3(.895,.915,.94)*(1.-.035*nz2.g*off)*(1.+.018*(lane-.5)*piste);
+  float fo=nearM?L.a*sn:0.,shs=shc,aos=ao;if(nearM){float f=smoothstep(uCR.z*.8,uCR.z*.98,d);shs*=1.-f*fo*.62;aos*=1.-.42*fo;}
+  col=snowLit(p,N_,G,V,d,alb,sun*shs,aos*cav,comp);}
  // --- лето: луг, лесная подстилка, земля, галька у воды, дно
  vec3 gc=vec3(0);
  if(sn<1.){float fo=nearM?L.a:0.;float shore=nearM?X.r:0.;float under=step(p.y,wl-.02);
@@ -68,7 +79,7 @@ vec3 shadeTerrain(vec3 p,vec2 g,vec4 L,vec4 X,float wl,bool nearM){
  col=mix(gc,col,sn);
  // --- скалы
  float s2=s+.20*(nz2.r-.5)+.30*(nz.g-.5);
- if(s2>.62){vec3 rn,ra;float hh,rc;rockAt(p,G,rn,ra,hh,rc);float rk=smoothstep(-.10,.14,s2-(nearM?.98:1.16)+(hh-.5)*.75-(rn.y-.55)*(nearM?.42:.62)*sn-.16*smoothstep(600.,1900.,p.y));
+ if(s2>.62){vec3 rn,ra;float hh,rc;rockAt(p,G,rn,ra,hh,rc);float rk=smoothstep(-.10,.14,s2-(nearM?.98:1.16)+(hh-.5)*.75-(rn.y-.55)*(nearM?.42:.62)*sn-.16*smoothstep(600.,1900.,p.y))*(1.-piste);
   if(rk>0.){float nl=max(dot(rn,uSun),0.);vec3 rc_=ra*(1.-.25*(1.-sn))*(uSunCol/PI*nl*sun*shc+ambient(rn,ao*rc));vec3 H_=normalize(V+uSun);rc_+=uSunCol*sun*shc*nl*ggx(max(dot(rn,H_),0.),.6)*.03+ra*fireL(p,rn);col=mix(col,rc_,rk);}}
  return aerial(col,p);}
 `;
