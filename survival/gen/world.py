@@ -232,7 +232,7 @@ def water(H, snow):
         chains.append(ch)
     print('chains', len(chains))
     cl = np.zeros((N, N), bool); cs = np.zeros((N, N), np.float32); cw = np.zeros((N, N), np.float32); cd = np.zeros((N, N), np.float32); cdx = np.zeros((N, N), np.float32); cdz = np.zeros((N, N), np.float32)
-    lakelev = np.zeros(n + 1); 
+    lakelev = np.full(n + 1, -9999.0); 
     for k in np.nonzero(keep)[0]: lakelev[k] = fill[lab == k].max()
     for ch in chains:
         jj = np.array([c // L for c in ch]); ii = np.array([c % L for c in ch])
@@ -270,7 +270,7 @@ def water(H, snow):
     Hc = np.where(bank, np.maximum(Hc, Hc + (lev - Hc).clip(0) * f), Hc)
     Wt = np.full((N, N), -9999.0, np.float32)
     Wt = np.where(near & (rel < 1.08) & (S_ > Hc), S_, Wt)
-    lw = lkf & (Hc < lkl - .02)
+    lw = lkf & (lkl > -9000) & (Hc < lkl - .02)
     Wt = np.where(lw & (lkl > Wt), lkl, Wt)
     fx = np.where(near & (rel < 1.3), cdx[ij, ii_], 0); fz = np.where(near & (rel < 1.3), cdz[ij, ii_], 0)
     spd = np.where(near & (rel < 1.3), np.clip(np.sqrt(W_) * .25, .2, 1), 0) * (~lw)

@@ -1,5 +1,5 @@
 // Загрузка упакованных данных: gzip, байты по плоскостям, построчные разности
-const MB = { 'data/world.h.gz': 12.0, 'data/world.w.gz': .4, 'data/world.m.gz': 4.5, 'data/world.x.gz': .8, '../data/far.f32.gz': 11.5, '../data/far.rgba.gz': 1.4, 'branch.webp': 2.4, 'branch_n.webp': 3.1, 'branch_u.webp': 2.7, 'noise.webp': .6, 'powder.webp': 9.9, 'rock.webp': 2.5, 'rock_a.webp': .6, 'wood.webp': .4, 'wood_a.webp': .3, 'actors.bin.gz': 2.8 };
+const MB = { 'data/world.h.gz': 12.0, 'data/world.w.gz': .4, 'data/world.m.gz': 4.5, 'data/world.x.gz': .8, '../data/far.f32.gz': 11.5, '../data/far.rgba.gz': 1.4, 'branch.webp': 2.4, 'branch_n.webp': 3.1, 'branch_u.webp': 2.7, 'noise.webp': .6, 'powder.webp': 9.9, 'rock.webp': 2.5, 'rock_a.webp': .6, 'wood.webp': .4, 'wood_a.webp': .3, 'leaf.webp': .35, 'leaf_n.webp': .32, 'actors.bin.gz': 2.8 };
 const got = {}, all = Object.values(MB).reduce((a, b) => a + b, 0);
 export const mark = (f, part = 1) => { f = f.replace(/^.*\/(?=[^/]+\.webp$)/, ''); got[f] = (MB[f] || 0) * part; let sum = 0; for (const k in got) sum += got[k]; const l = document.getElementById('ld'); if (l) l.firstChild.textContent = `Выращиваем лес… ${Math.min(99, Math.round(sum / all * 100))}%`; };
 async function fetchGz(path) {

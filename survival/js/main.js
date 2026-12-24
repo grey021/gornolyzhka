@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { U, SUN, buildSky, WCX, WCZ } from './common.js';
 import { loadTerrain, makeTerrain, hAt, wAt, snowAt, forestAt, gAt, X as XM, inWorld } from './terrain.js';
 import { makeWater } from './water.js';
+import { makeGrass } from './grass.js';
 import { makePost, makeSky } from './post.js';
 import { makeShadows } from './shadow.js';
 import { makeTrees, TREE_R } from './trees.js';
@@ -23,10 +24,10 @@ const gl = renderer.getContext(); ['EXT_color_buffer_float', 'OES_texture_float_
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .08, 50000), dummy = Object.assign(new THREE.Camera(), { _reversedDepth: true });
 const texL = (f, an = 8) => new Promise((ok, no) => new THREE.TextureLoader().load('../tex/' + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; netMark(f); ok(t); }, undefined, no));
 buildSky();
-const [pow, rock, rockA, noise, br, brN, brU, wood, woodA] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), loadTerrain()]);
+const [pow, rock, rockA, noise, br, brN, brU, wood, woodA, lf, lfN] = await Promise.all([texL('powder.webp'), texL('rock.webp'), texL('rock_a.webp'), texL('noise.webp'), texL('branch.webp', 4), texL('branch_n.webp', 4), texL('branch_u.webp', 4), texL('wood.webp'), texL('wood_a.webp'), texL('../survival/tex/leaf.webp', 4), texL('../survival/tex/leaf_n.webp', 4), loadTerrain()]);
 U.uPow.value = pow; U.uRock.value = rock; U.uRockA.value = rockA; U.uNoise.value = noise; U.uTreeR.value = TREE_R; initMesh({ wood, woodA });
-const terrain = makeTerrain(scene), water = makeWater(scene), sky = makeSky(scene), post = makePost(renderer), shadows = makeShadows(renderer);
-const trees = await makeTrees(renderer, scene, shadows, br, brN, brU);
+const terrain = makeTerrain(scene), water = makeWater(scene), grass = makeGrass(scene), sky = makeSky(scene), post = makePost(renderer), shadows = makeShadows(renderer);
+const trees = await makeTrees(renderer, scene, shadows, br, brN, brU, lf, lfN);
 const build = makeBuild(scene, shadows), nature = makeNature(scene, shadows, trees);
 let G = GM.load() || GM.newState(), mode = 'menu', paused = false, audio = null, muted = false, cutNext = false, menuT = 0;
 const world = { cam, trees, build, nature, mobs: null, stats: () => G, time: () => G.t, firstPerson: () => mode === 'play', cut() { post.reset(); cutNext = true; },
@@ -164,7 +165,8 @@ function step(dt) { const live = mode === 'play' && !paused && !ui.open && !S.de
   else if (mode === 'menu') menuCam(dt); }
 function loop(now) { requestAnimationFrame(loop); const raw = now - lastT; lastT = now; if (Q.has('shot')) return; const dt = Math.max(0, Math.min(.05, raw / 1000)); ema += (Math.min(raw, 100) - ema) * .04; tA += raw; nF++; if (raw > 19.5) nS++; if (tA > 1500) { const q = nS / nF; tA = nF = nS = 0; if (q > .35) { cap = Math.max(.6, scale - .04); scale = Math.max(.5, scale - .1); } else if (q < .08) { cap = Math.min(1.3, cap + .01); scale = Math.min(cap, scale + .04); } }
   const pr = Math.min(devicePixelRatio, 1.5) * scale, w = Math.max(320, Math.round(innerWidth * pr / 8) * 8), h = Math.max(180, Math.round(innerHeight * pr / 8) * 8); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-  step(paused ? 0 : dt); const c = cutNext; cutNext = false; post.fin.uniforms.frost.value = 0; renderFrame(w, h, paused ? 0 : dt, c || frame === 0); }
+  step(paused ? 0 : dt); const c = cutNext; cutNext = false; post.fin.uniforms.frost.value = 0;
+  { const d = new THREE.Vector3(); cam.getWorldDirection(d); const sn = Math.max(snowAt(cam.position.x, cam.position.z), snowAt(cam.position.x + d.x * 150, cam.position.z + d.z * 150) * .8), tgt = 1.32 - .5 * sn; post.fin.uniforms.ex.value += (tgt - post.fin.uniforms.ex.value) * Math.min(1, dt * 1.5); } renderFrame(w, h, paused ? 0 : dt, c || frame === 0); }
 // ---------- отладка и проверки ----------
 window.__game = () => ({ G, S, mode, mobs: mobs.list.length, trees: trees.total });
 window.__step = (sec, o = {}) => { const dt = 1 / 60; for (let i = 0; i < sec * 60; i++) { if (o.keys) for (const [a, b, k] of o.keys) I[k] = i * dt >= a && i * dt < b ? 1 : 0; step(dt); } return JSON.stringify({ p: S.p.toArray().map(v => +v.toFixed(2)), hp: +G.hp.toFixed(1), food: +G.food.toFixed(1), swim: S.swim, mobs: mobs.list.length }); };
