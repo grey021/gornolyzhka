@@ -1,5 +1,6 @@
 // Рельеф мира 11.6 × 11.6 км: высоты, вода, маски (CPU + GPU), кольца геометрии вокруг камеры, дальние горы
 import { bin, bin16, CFG, P } from './net.js';
+import { GLSL_WATER } from './water.js';
 import * as THREE from 'three';
 import { U, CAPS, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
 export let H, W, M, X, F; // высоты, уровень воды, маски (солнце, AO, снег, лес), берег/течение, дальние высоты
@@ -63,13 +64,13 @@ vec3 shadeTerrain(vec3 p,vec2 g,vec4 L,vec4 X,float wl,bool nearM){
   col=snowLit(p,N_,G,V,d,alb,sun*shs,aos*cav,comp);}
  // --- лето: луг, лесная подстилка, земля, галька у воды, дно
  vec3 gc=vec3(0);
- if(sn<1.){float fo=nearM?L.a:0.;float shore=nearM?X.r:0.;float under=step(p.y,wl-.02);
+ if(sn<1.){float fo=nearM?L.a:0.;float shore=nearM?X.r:0.;float under=smoothstep(-.02,.3,wl-p.y); // плавно, без ступенек по клеткам карты воды
   vec3 grass=mix(vec3(.060,.105,.030),vec3(.125,.165,.045),nz2.g);grass=mix(grass,vec3(.20,.19,.085),smoothstep(.55,.85,nz.b)*.7);grass=mix(grass,grass*vec3(1.25,1.1,.8),smoothstep(.4,.9,nz3.r)*.35);
   vec3 floorc=mix(vec3(.060,.048,.030),vec3(.050,.085,.030),smoothstep(.3,.7,nz2.r));
   vec3 alb=mix(grass,floorc,smoothstep(.35,.75,fo));
   float dirt=smoothstep(.42,.62,s+(nz2.b-.5)*.3);alb=mix(alb,vec3(.13,.10,.072)*(.8+.4*nz3.g),dirt);
   float alp=smoothstep(200.,420.,p.y+60.*(nz.g-.5));alb=mix(alb,mix(vec3(.11,.12,.07),vec3(.16,.15,.11),nz2.r),alp*.75); // альпийский луг
-  vec3 grav=mix(vec3(.25,.23,.19),vec3(.36,.33,.27),nz3.b)*(.8+.4*nz3.r);alb=mix(alb,grav,smoothstep(.15,.6,shore));
+  vec3 grav=mix(vec3(.25,.23,.19),vec3(.36,.33,.27),nz3.b)*(.8+.4*nz3.r);alb=mix(alb,grav,smoothstep(.62,.92,shore+(nz3.g-.5)*.25)); // галька только у самой воды
   float wet=smoothstep(.5,1.,shore);alb*=1.-.35*wet;
   vec3 bed=mix(vec3(.16,.14,.10),vec3(.09,.085,.06),smoothstep(.3,.7,nz2.r));alb=mix(alb,bed,under);
   vec3 bump=vec3(nz3.r-.5,0,nz3.g-.5)*.9+vec3(nz2.r-.5,0,nz2.b-.5)*.5;vec3 N_=normalize(G+bump*(1.-under*.6));
@@ -96,8 +97,8 @@ export function makeTerrain(scene) {
    float y=bsp(uH,nuv(w));float D=distance(vec3(w.x,y,w.y),uCam);
    if(D<70.){float pi=1.-textureLod(uHL,nuv(w),0.).b;float lod=log2(max(mix(s,2.*s,m)/.0039,1.));float k=1.-smoothstep(25.,68.,D);y+=k*(textureLod(uPow,w/8.,lod).b-.5)*.122*.52*(1.-pi);}
    vW=vec3(w.x,y,w.y);emit(vW,vW);}`;
-  const fs = `${GLSL_COMMON}${GLSL_SHADOW}${GLSL_TERRA}${GLSL_SNOW}${GLSL_FOUT}${SHADE}
-  in vec3 vW; void main(){vec2 uv=nuv(vW.xz);float wl=texture(uHW,uv).r;fin(shadeTerrain(vW,texture(uHG,uv).rg,texture(uHL,uv),texture(uHX,uv),wl,true));}`;
+  const fs = `${GLSL_COMMON}${GLSL_SHADOW}${GLSL_TERRA}${GLSL_SNOW}${GLSL_FOUT}${GLSL_WATER}${SHADE}
+  in vec3 vW; void main(){vec2 uv=nuv(vW.xz);float wok;float wl=wlev(vW.xz,wok);fin(shadeTerrain(vW,texture(uHG,uv).rg,texture(uHL,uv),texture(uHX,uv),wl,true));}`;
   const m = mat({ vs, fs }); const add = (g, lv) => { g.setAttribute('lv', new THREE.InstancedBufferAttribute(new Float32Array(lv), 1)); g.instanceCount = lv.length; const x = new THREE.Mesh(g, m); x.frustumCulled = false; scene.add(x); return x; };
   add(build(false), [0]); add(build(true), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   // дальние горы: чанки 128×128 ячеек вне мира

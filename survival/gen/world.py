@@ -83,8 +83,10 @@ def zv(x): return -5050 + 260 * np.sin(x / 1700 + .4) + 120 * np.sin(x / 640 + 2
 def wv(x): return 950 + 260 * np.sin(x / 1300 + 1.1) + 90 * np.sin(x / 470)
 def floor(x, z):
     q = np.minimum(np.abs(z - zv(x)) / wv(x), 1.3); k = ss(.05, .7, q)   # у оси долины ровнее, к бортам бугры
-    return (-748 + 26 * (x / 5792) + 22 * q * q + (fbm(x / 520, z / 520, 4, 101) - .35) * 30 * k
-            + (fbm(x / 130, z / 130, 3, 131) - .5) * 6 * (.3 + .7 * k) + (fbm(x / 22, z / 22, 2, 151) - .5) * 1.0)
+    k2 = .4 + .6 * k   # холмы и у оси долины, не только у бортов
+    return (-748 + 26 * (x / 5792) + 22 * q * q + (fbm(x / 480, z / 480, 4, 101) - .4) * 36 * k2
+            + (fbm(x / 150, z / 150, 3, 131) - .5) * 10 * (.55 + .45 * k) + (fbm(x / 45, z / 45, 2, 141) - .5) * 2.6
+            + (fbm(x / 22, z / 22, 2, 151) - .5) * 1.0)
 
 LAKES = [  # x, z, rx, rz, глубина, поворот
     (1350, -5150, 520, 260, 14, .25), (-2450, -4850, 230, 150, 8, -.4), (380, -4560, 70, 46, 3.5, .7), (-4300, -5350, 300, 160, 9, .1),
@@ -225,7 +227,7 @@ def water(H, snow):
     Hf = np.where(dm, np.maximum(H, up(fill.astype(np.float32)) - .15), H)
     print('lakes kept', keep.sum())
     # --- реки: цепочки по D8
-    A0 = 1200; riv = (acc > A0) & ~lk; tof = to.ravel(); accf = acc.ravel()
+    A0 = 900; riv = (acc > A0) & ~lk; tof = to.ravel(); accf = acc.ravel()
     upc = np.zeros(L * L, np.int32)
     for c in np.nonzero(riv.ravel())[0]:
         t = tof[c]
@@ -253,7 +255,14 @@ def water(H, snow):
         # плотнее: шаг ~1 м
         seg = np.hypot(*np.diff(P, axis=0).T); sl = np.concatenate([[0], np.cumsum(seg)]); m = max(2, int(sl[-1] / 1.0))
         t = np.linspace(0, sl[-1], m); P = np.stack([np.interp(t, sl, P[:, 0]), np.interp(t, sl, P[:, 1])], 1); a = np.interp(t, sl, a)
-        w = np.minimum(26, 1.2 + 1.3 * np.sqrt(a / A0)); dep = np.minimum(2.4, .3 + .22 * np.sqrt(a / A0))
+        w = np.minimum(34, 1.5 + 1.6 * np.sqrt(a / A0)); dep = np.minimum(2.8, .35 + .25 * np.sqrt(a / A0))
+        # излучины: русло петляет поперёк линии стока, к концам цепочки — без сдвига
+        if len(P) > 40:
+            tg = np.gradient(P, axis=0); tg /= np.maximum(1e-6, np.linalg.norm(tg, axis=1, keepdims=True)); nrm = np.stack([-tg[:, 1], tg[:, 0]], 1)
+            ph = (hash2(np.array([len(ch)]), np.array([int(ch[0])]), 77)[0]) * 6.283
+            amp = np.minimum(12, .9 * w + 2) * ss(0, 60, t) * ss(0, 60, t[-1] - t)
+            off = amp * (np.sin(t / 47 + ph) * .7 + np.sin(t / 19 + 2 * ph) * .3)
+            P = P + nrm * gaussian_filter(off, 6)[:, None]
         hs = bil(Hf, P[:, 0], P[:, 1])
         # дно русла — минимум рельефа поперёк, уровень воды монотонно вниз
         surf = np.minimum.accumulate(hs) - .2

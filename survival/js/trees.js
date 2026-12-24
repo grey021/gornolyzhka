@@ -5,7 +5,8 @@ import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js';
 const VARS = [{ H: 17, W: 2.75, wh: .36, seed: 3, top: 1.05 }, { H: 14, W: 1.9, wh: .33, seed: 11, top: .9 }, { H: 6.5, W: 1.55, wh: .24, seed: 23, top: .85 }, { H: 15, W: 2.6, seed: 31, birch: 1 }];
 const AZ = 12, TW = 192, TH = 384; // импосторы: 12 азимутов × 2 возвышения × (снег, лето) у елей, береза — только лето
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-export const CH = 128, TREE_R = 1300; // размер куска леса, дальность импосторов
+import { Q as QL } from './quality.js';
+export const CH = 128, TREE_R = QL.treeR; // размер куска леса, дальность импосторов
 
 function buildTree(o, lod) { const R = rng(o.seed), P = [], Nn = [], T = [], A = [], I = []; const H = o.H;
   const vert = (p, n, u, v, ao, k) => { P.push(p.x, p.y, p.z); Nn.push(n.x, n.y, n.z); T.push(u, v); A.push(ao, k); return P.length / 3 - 1; };
@@ -94,7 +95,7 @@ export async function makeTrees(renderer, scene, sh, br, brN, brU, lf, lfN) {
      vec3 V=normalize(uCam-vW);vec3 tc=t.rgb/max(t.a,.45);float sn=smoothstep(.42,.72,tc.g)*vS;vec3 al=mix((vB>.5?tc*tc*vec3(.92,1.,.78):leafCol(tc,vK.y)*mix(vec3(.85,1.05,.8),vec3(1),vS)),vec3(.80,.83,.87),sn);float hf=sat((vW.y-vC0.y)/vK.w);float ao=m.a*mix(.5,1.,hf);
      float sh=1.;if(vF<uCR.z*.98)sh=shadowAt(vW+normalize(vec3(n.x,.25,n.z))*1.1*(1.-hf*.7),n,1.);sh=mix(sh,smoothstep(-.05,.75,hf+.3*n.y),smoothstep(uCR.z*.8,uCR.z*.98,vF));
      fin(aerial(leafLit(vW,n,V,al,sn,ao,sh),vW));}`;
-  const CAP = 120000, iA = new Float32Array(CAP * 4), iB = new Float32Array(CAP * 4), iV = new Float32Array(CAP);
+  const CAP = QL.cap, iA = new Float32Array(CAP * 4), iB = new Float32Array(CAP * 4), iV = new Float32Array(CAP);
   const qg = new THREE.InstancedBufferGeometry(); qg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); qg.setIndex([0, 1, 2, 0, 2, 3]);
   const aA = new THREE.InstancedBufferAttribute(iA, 4).setUsage(THREE.DynamicDrawUsage), aB = new THREE.InstancedBufferAttribute(iB, 4).setUsage(THREE.DynamicDrawUsage), aV = new THREE.InstancedBufferAttribute(iV, 1).setUsage(THREE.DynamicDrawUsage); qg.setAttribute('iA', aA); qg.setAttribute('iB', aB); qg.setAttribute('iV', aV); qg.instanceCount = 0;
   const uI = { uI0: { value: rt.textures[0] }, uI1: { value: rt.textures[1] } }; const im = new THREE.Mesh(qg, mat({ vs: vsI(false), fs: fsI, side: THREE.DoubleSide, uniforms: uI })); im.frustumCulled = false; im.renderOrder = 20; scene.add(im);
