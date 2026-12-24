@@ -18,12 +18,12 @@ export function makeWater(scene) {
   const fs = `${GLSL_COMMON}${GLSL_SHADOW}${GLSL_TERRA}${GLSL_SNOW}
   in vec3 vW; in float vOk; in float vD; in vec4 vC,vP; layout(location=0) out vec4 oCol; layout(location=1) out vec4 oVel;
   vec2 wn(vec2 p,vec2 fl,float t){vec2 a=texture(uNoise,p/9.+fl*t*.11+vec2(t*.013,0)).rg-.5,b=texture(uNoise,p/3.3-fl*t*.05+vec2(0,t*.02)).ba-.5,c=texture(uNoise,p/1.1+fl*t*.25+vec2(t*.05,-t*.04)).rg-.5;return a*.5+b*.35+c*.22;}
-  void main(){if(vOk<.6)discard;vec2 uv=nuv(vW.xz);float tg=bsp(uH,uv);float dep=vW.y-tg;if(dep<-.05)discard;
+  void main(){if(vOk<.05)discard;vec2 uv=nuv(vW.xz);float tg=bsp(uH,uv);float dep=vW.y-tg;if(dep<-.05)discard;
    vec4 X=texture(uHX,uv);vec2 fl=(X.ba*2.-1.)*X.g*2.2;float sp=X.g;
    vec3 V=normalize(uCam-vW);float d=length(uCam-vW);float t=uTime;
    // течение: две фазы, чтобы рябь не растягивалась
    float ph=fract(t*.25),ph2=fract(t*.25+.5);vec2 n1=wn(vW.xz,vec2(0),t)+wn(vW.xz+fl*ph*3.,vec2(0),0.)*sp*(1.-abs(ph*2.-1.))+wn(vW.xz+fl*ph2*3.+.37,vec2(0),0.)*sp*(1.-abs(ph2*2.-1.));
-   float amp=mix(.16,.55,sp)*(1.-smoothstep(40.,500.,d)*.7);vec3 N=normalize(vec3(-n1.x*amp,1.,-n1.y*amp));
+   float amp=mix(.10,.26,sp)*(1.-smoothstep(40.,500.,d)*.7);vec3 N=normalize(vec3(-n1.x*amp,1.,-n1.y*amp));
    float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);
    vec3 R=reflect(-V,N);vec3 refl=skyL(normalize(vec3(R.x,max(R.y,.03),R.z)));
    float sh=d<uCR.z?shadowAt(vW,vec3(0,1,0),0.):1.;sh*=mix(1.,texture(uHL,uv).r,uBake);
@@ -31,10 +31,10 @@ export function makeWater(scene) {
    // толща: поглощение по пути до дна
    float path=max(dep,0.)*(1.+1./max(V.y,.08))*.5;vec3 T=exp(-vec3(.45,.12,.10)*path*1.6);
    vec3 body=vec3(.010,.035,.032)*(uSunCol*sh/PI*.6+ambient(vec3(0,1,0),1.)+fireL(vW,vec3(0,1,0))*3.);
-   float foam=smoothstep(.75,1.,texture(uNoise,vW.xz/1.7+fl*t*.4).r+sp*.35-.2)*smoothstep(.25,.6,sp)+smoothstep(.12,0.,dep)*.6;
+   float foam=smoothstep(.84,1.,texture(uNoise,vW.xz/1.7+fl*t*.4).r)*smoothstep(.05,.14,length(texture(uHG,uv).rg))*sp*.8+smoothstep(.07,0.,dep)*.3; // пена только на перекатах и тонкой полоской у берега
    vec3 fc=vec3(.85,.88,.9)*(uSunCol*sh/PI*max(uSun.y,0.)+ambient(vec3(0,1,0),1.));
    float tr=(T.r+T.g+T.b)/3.;vec3 c=refl*F+body*(1.-F)*(1.-tr);float a=1.-tr*(1.-F);
-   c=mix(c,fc,foam*.7);a=mix(a,1.,foam*.7);a*=smoothstep(-.05,.08,dep);c*=smoothstep(-.05,.08,dep);
+   c=mix(c,fc,foam*.7);a=mix(a,1.,foam*.7);float ef=smoothstep(0.,.6,dep)*smoothstep(.55,.95,vOk);a*=ef;c*=ef; // мягкий край вместо ступенек сетки
    vec3 ae=aerial(c,vW);oCol=vec4(min(ae,vec3(60.)),a);oVel=vec4((vC.xy/vC.w-vP.xy/vP.w)*.5*a,0,a);}`;
   const m = mat({ vs, fs, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide });
   const add = (g, lv) => { g.setAttribute('lv', new THREE.InstancedBufferAttribute(new Float32Array(lv), 1)); g.instanceCount = lv.length; const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = 3000; scene.add(x); return x; };

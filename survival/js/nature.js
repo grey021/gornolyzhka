@@ -4,7 +4,7 @@ import { rng, ss, lerp, vnoise } from './common.js';
 import { hAt, gAt, wAt, forestAt, snowAt, shoreAt, inWorld } from './terrain.js';
 import { Builder, M, T, pool, propMat } from './mesh.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export const RESP = { stone: 1500, stick: 1200, bush: 700, grass: 700, mushroom: 900, boulder: 2400 };
+export const RESP = { stone: 1000, stick: 800, bush: 600, grass: 500, mushroom: 700, boulder: 2400 };
 const CH = 64;
 
 // ---- формы
@@ -31,7 +31,7 @@ export function makeNature(scene, sh, trees) {
   const gen = (cx, cz) => { const R = rng(cx * 92837111 ^ cz * 689287499 ^ 0x2545f491), list = [], st = 4; let id = 0;
     for (let z = cz * CH; z < (cz + 1) * CH; z += st) for (let x = cx * CH; x < (cx + 1) * CH; x += st) { const X = x + R() * st, Z = z + R() * st, r = R(), r2 = R(), k = id++; if (!inWorld(X, Z, 40) || r > .09) continue; const h = hAt(X, Z); if (wAt(X, Z) > h - .1) continue; const sn = snowAt(X, Z); if (sn > .5 && r > .004) continue;
       const fo = forestAt(X, Z), g = gAt(X, Z, 1), sl = Math.hypot(g[0], g[1]), sho = shoreAt(X, Z); let t = null;
-      const pr = { boulder: .0025 + .012 * ss(.3, .9, sl), stone: .006 + .02 * sho + .006 * ss(.3, .7, sl), stick: .014 * fo, bush: .006 * ss(.1, .3, fo) * (1 - ss(.6, .85, fo)) * (1 - ss(150, 350, h)), grass: .012 * (1 - ss(.3, .6, fo)) * (1 - ss(250, 420, h)) * (1 - sho), mushroom: .005 * ss(.45, .7, fo) };
+      const pr = { boulder: .0025 + .012 * ss(.3, .9, sl), stone: .02 + .03 * sho + .01 * ss(.3, .7, sl), stick: .006 + .022 * fo, bush: .011 * ss(.03, .25, fo) * (1 - ss(.65, .9, fo)) * (1 - ss(150, 350, h)), grass: .022 * (1 - ss(.3, .6, fo)) * (1 - ss(250, 420, h)) * (1 - sho), mushroom: .008 * ss(.4, .7, fo) }; // ресурсов хватает рядом, но без изобилия
       let acc = 0; for (const q in pr) { acc += pr[q]; if (r < acc) { t = q; break; } } if (!t || sl > 1.1 && t !== 'boulder') continue;
       const big = t === 'boulder' && r2 < .3, o = { t, x: X, y: h - (t === 'boulder' ? .35 : 0), z: Z, rot: r2 * 6.2832, key: cx + ':' + cz + ':' + k, big, r: t === 'boulder' ? (big ? 2.0 : 1.2) : t === 'bush' ? .55 : 0, hp: t === 'boulder' ? (big ? 12 : 6) : 1 };
       if (t === 'stone' || t === 'stick' || t === 'mushroom') { const g2 = gAt(X, Z, .3); o.y = h - .01; o.tilt = g2; }

@@ -16,6 +16,7 @@ import { makeMobs, KINDS } from './mobs.js';
 import { makeAudio } from './audio.js';
 import { makeDayNight, clock, CYCLE } from './daynight.js';
 import { makeUI } from './ui.js';
+import { Q as QL, GFX, saveGfx } from './quality.js';
 import { makeTouch, isTouch } from './touch.js';
 import * as GM from './game.js';
 const { ITEMS, RECIPES, HOT, SLOTS } = GM;
@@ -125,6 +126,7 @@ const ui = makeUI({
     if (s && ITEMS[s.id].eat) { GM.eat(G, i); audio?.eat(); } else if (i >= HOT) { const t = G.inv[G.sel]; G.inv[G.sel] = s; G.inv[i] = t; } else G.sel = i; ui.panel(G); ui.hot(G); },
   chestClick(i) { const c = chestOpen?.[i]; if (!c) return; const left = GM.add(G, c.id, c.n); if (left) c.n = left; else chestOpen[i] = null; if (c.d && !left) { const s = G.inv.find(q => q && q.id === c.id && q.d === ITEMS[c.id].dur); if (s) s.d = c.d; } ui.panel(G, chestOpen); ui.hot(G); saveNow(); },
   closePanel() { closePanel(); },
+  setQ(q) { GFX.q = q; saveGfx(); }, qPending: () => GFX.q !== QL.id, setRes(r) { GFX.res = r; saveGfx(); scale = 1; }, applyQ() { if (GFX.q !== QL.id) { if (mode === 'play') saveNow(); location.reload(); } },
   craft(r) { const R = RECIPES[r]; if (GM.craft(G, R)) { audio?.craft(); const it = ITEMS[R.o]; if (it.tool === 'axe') G.seen.axe = 1; if (['spear', 'bow', 'bonesword', 'club'].includes(it.tool) || R.o === 'arrow') G.seen.weapon = 1; const k = G.inv.findIndex(s => s && s.id === R.o); if (k >= 0 && k < HOT && (it.tool || it.place)) G.sel = k; ui.panel(G, chestOpen); ui.hot(G); saveNow(); } } });
 const tc = makeTouch({ I, look: (dx, dy) => { if (mode === 'play' && !paused && !ui.open && !S.dead) player.look(dx, dy); }, use: () => { if (mode === 'play' && !paused && !ui.open && !S.dead) useHeld(); },
   act: () => { if (!S.dead) { const a = aim(); if (a) interact(a); } }, del: () => dismantle(aim()), bag: () => { if (ui.open) closePanel(); else if (!S.dead) openPanel(); }, pause: () => pause(), wake: () => audio?.ctx.resume() });
@@ -180,7 +182,7 @@ function step(dt) { tcSync(); const live = mode === 'play' && !paused && !ui.ope
     audio?.update(dt, env); saveT += dt; if (saveT > 20 && live) { saveT = 0; saveNow(); } }
   else if (mode === 'menu') menuCam(dt); }
 function loop(now) { requestAnimationFrame(loop); const raw = now - lastT; lastT = now; if (Q.has('shot')) return; const dt = Math.max(0, Math.min(.05, raw / 1000)); ema += (Math.min(raw, 100) - ema) * .04; tA += raw; nF++; if (raw > 19.5) nS++; if (tA > 1500) { const q = nS / nF; tA = nF = nS = 0; if (q > .35) { cap = Math.max(.6, scale - .04); scale = Math.max(.5, scale - .1); } else if (q < .08) { cap = Math.min(1.3, cap + .01); scale = Math.min(cap, scale + .04); } }
-  const pr = Math.min(devicePixelRatio, 1.5) * scale, w = Math.max(320, Math.round(innerWidth * pr / 8) * 8), h = Math.max(180, Math.round(innerHeight * pr / 8) * 8); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+  const pr = GFX.res === 'auto' ? Math.min(devicePixelRatio, QL.pr) * scale : devicePixelRatio * GFX.res, w = Math.max(320, Math.round(innerWidth * pr / 8) * 8), h = Math.max(180, Math.round(innerHeight * pr / 8) * 8); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
   step(paused ? 0 : dt); const c = cutNext; cutNext = false; post.fin.uniforms.frost.value = 0;
   { const d = new THREE.Vector3(); cam.getWorldDirection(d); const sn = Math.max(snowAt(cam.position.x, cam.position.z), snowAt(cam.position.x + d.x * 150, cam.position.z + d.z * 150) * .8), sc = dn.cur?.scale ?? 1, tgt = (1.32 - .5 * sn) * Math.min(30, Math.max(1, Math.pow(1 / sc, .6))); post.fin.uniforms.ex.value += (tgt - post.fin.uniforms.ex.value) * Math.min(1, dt * 1.5); } renderFrame(w, h, paused ? 0 : dt, c || frame === 0); }
 // ---------- отладка и проверки ----------
