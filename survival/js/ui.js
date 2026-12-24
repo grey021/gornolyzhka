@@ -46,7 +46,7 @@ body.touch #msg{top:22%}
  #rot{display:block!important}
 }
 @media (max-width:420px){body.touch #hot .sl{width:40px;height:40px;font-size:20px}body.touch #hot{gap:3px}}
-#rot{display:none;font-size:13px;opacity:.85}
+#rot{display:none;font-size:13px;opacity:.85}#cont.hid,#fs.hid{display:none}
 `; document.head.append(st);
   const u = document.getElementById('ui'); u.innerHTML = `<div id="fd"></div><div id="vig"></div><div id="cold"></div><div id="ch" class="hid"></div><div id="pr" class="hid"></div><div id="bars" class="hid"></div><div id="hot" class="hid"></div><div id="info" class="hid"></div><div id="msg" class="hid" role="status"></div>
 <div id="pan" class="hid"><button class="g x" id="pcl">Закрыть</button><div class="box" id="invb"><h2 id="ttl">Вещи</h2><div class="grid" id="inv"></div><div id="tip">Щелчок по еде — съесть. Щелчок по вещи — взять в руку (в выбранную ячейку пояса). Пояс — первый ряд, клавиши 1–8.</div><div id="chb" class="hid" style="margin-top:14px"><h2>Сундук</h2><div class="grid" id="chest"></div></div></div><div class="box" id="crb" style="width:380px"><h2>Изготовить</h2><div id="rec"></div></div></div>
