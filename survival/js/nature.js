@@ -1,8 +1,8 @@
 // Мелочь на земле: камни, палки, кусты с ягодами, высокая трава, грибы, валуны, пни. Куски по 64 м, взятое помним
 import * as THREE from 'three';
-import { rng, ss, lerp, vnoise } from './common.js?v=64290685';
-import { hAt, gAt, wAt, forestAt, snowAt, shoreAt, inWorld } from './terrain.js?v=64290685';
-import { Builder, M, T, pool, propMat } from './mesh.js?v=64290685';
+import { rng, ss, lerp, vnoise } from './common.js?v=621d3891';
+import { hAt, gAt, wAt, forestAt, snowAt, shoreAt, inWorld } from './terrain.js?v=621d3891';
+import { Builder, M, T, pool, propMat } from './mesh.js?v=621d3891';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const RESP = { stone: 1000, stick: 800, bush: 600, grass: 500, mushroom: 700, boulder: 2400 };
 const CH = 64;

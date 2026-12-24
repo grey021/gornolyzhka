@@ -1,8 +1,8 @@
 // Звери и чудища: волки в лесу, кабаны на лугах, лешаки в горном ельнике. Простые состояния: бродит, гонится, бьёт, бежит
 import * as THREE from 'three';
-import { rng, ss, lerp } from './common.js?v=64290685';
-import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js?v=64290685';
-import { Builder, M, T, pool, propMat } from './mesh.js?v=64290685';
+import { rng, ss, lerp } from './common.js?v=621d3891';
+import { hAt, gAt, wAt, forestAt, snowAt, inWorld } from './terrain.js?v=621d3891';
+import { Builder, M, T, pool, propMat } from './mesh.js?v=621d3891';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const KINDS = {
   wolf: { n: 'Волк', hp: 45, walk: 2.4, run: 8.2, aggro: 26, dmg: 11, reach: 1.9, r: .5, cd: 1.1, h: .8, legs: [[.17, -.42], [-.17, -.42], [.17, .38], [-.17, .38]], hip: .62, leg: .6, drop: { meat: 2, hide: 1, bone: 1 }, fear: 9 },

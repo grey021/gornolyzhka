@@ -1,6 +1,6 @@
 // Сутки: 24 минуты игры (день ~16, ночь ~8). Свет — солнце днём, луна ночью; небо пересчитывается в фоне
-import { SUN, SUN0, U, applySky } from './common.js?v=64290685';
-import { computeSky } from './sky.js?v=64290685';
+import { SUN, SUN0, U, applySky } from './common.js?v=621d3891';
+import { computeSky } from './sky.js?v=621d3891';
 export const CYCLE = 24 * 60, DAY = .68;
 const rad = d => d * Math.PI / 180, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const dirOf = (az, el) => [Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), -Math.cos(rad(az)) * Math.cos(rad(el))];
@@ -11,7 +11,7 @@ export function lightAt(t) { t = ((t % 1) + 1) % 1;
 export const clock = t => { t = ((t % 1) + 1) % 1; const h = t < DAY ? 5 + 16 * t / DAY : (21 + 8 * (t - DAY) / (1 - DAY)) % 24; return `${Math.floor(h)}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; };
 export function makeDayNight() {
   let worker = null, busy = false, last = null, id = 0, cur = null;
-  try { worker = new Worker(new URL('./skyworker.js?v=64290685', import.meta.url), { type: 'module' }); worker.onmessage = e => { busy = false; applySky(e.data); }; worker.onerror = () => { worker = null; busy = false; }; } catch (e) { worker = null; }
+  try { worker = new Worker(new URL('./skyworker.js?v=621d3891', import.meta.url), { type: 'module' }); worker.onmessage = e => { busy = false; applySky(e.data); }; worker.onerror = () => { worker = null; busy = false; }; } catch (e) { worker = null; }
   const request = L => { if (busy) return; last = L; if (worker) { busy = true; worker.postMessage({ dir: L.dir, scale: L.scale, id: ++id }); } else applySky(computeSky(...L.dir, L.scale)); };
   return { get cur() { return cur; },
     // каждый кадр: направление света сразу, небо — когда сдвинулось заметно

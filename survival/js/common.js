@@ -14,7 +14,7 @@ export const U = { // единый набор: материалы ссылают
 };
 
 // ---------- небо: считается в sky.js, здесь — раскладка по юниформам ----------
-import { computeSky } from './sky.js?v=64290685';
+import { computeSky } from './sky.js?v=621d3891';
 export const SUN0 = SUN.clone(); // направление, под которое запечены тени гор
 export function applySky(r) { U.uSunCol.value.fromArray(r.sunCol); U.uSH.value = r.sh.map(c => new THREE.Vector3(...c)); U.uBounce.value.fromArray(r.bounce);
   const hd = new Uint16Array(r.data.length); for (let i = 0; i < hd.length; i++) hd[i] = THREE.DataUtils.toHalfFloat(r.data[i]); // half-float фильтруется везде, в том числе на iPhone

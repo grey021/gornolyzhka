@@ -1,6 +1,6 @@
 // Интерфейс: меню, полоски, панель предметов, крафт, сундук, подсказки
-import { ITEMS, RECIPES, HOT, SLOTS, canCraft } from './game.js?v=64290685';
-import { QUALS, RESS, GFX } from './quality.js?v=64290685';
+import { ITEMS, RECIPES, HOT, SLOTS, canCraft } from './game.js?v=621d3891';
+import { QUALS, RESS, GFX } from './quality.js?v=621d3891';
 const RECIPE_GROUPS = [['Инструменты и оружие', ['axe', 'pick', 'club', 'spear', 'bow', 'arrow', 'bonesword', 'torch']], ['Постройки', ['foundation', 'wall', 'doorway', 'window', 'door', 'floor', 'roof', 'stairs', 'stakes']], ['Обиход', ['campfire', 'chest', 'bed', 'bandage']]];
 export function makeUI(h) {
   const st = document.createElement('style'); st.textContent = `
@@ -61,7 +61,7 @@ body.touch #msg{top:22%}
   $('gfx').onclick = () => { drawSet(); vis('set', true); };
   $('setq').onclick = e => { const b = e.target.closest('button'); if (b) { h.setQ(b.dataset.q); drawSet(); } };
   $('setr').onclick = e => { const b = e.target.closest('button'); if (b) { const v = b.dataset.r; h.setRes(v === 'auto' ? v : +v); drawSet(); } };
-  $('setx').onclick = () => { vis('set', false); h.applyQ?.(); }; let panDown = false; $('pan').addEventListener('pointerdown', () => { panDown = true; }, true); $('pan').addEventListener('click', e => { if (!panDown) { e.stopPropagation(); e.preventDefault(); } }, true); // «щелчок» от касания, открывшего панель, не должен её закрыть if (!document.fullscreenEnabled) $('fs').remove(); else $('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $('setx').onclick = () => { vis('set', false); h.applyQ?.(); }; let panDown = false; $('pan').addEventListener('pointerdown', () => { panDown = true; }, true); $('pan').addEventListener('click', e => { if (!panDown) { e.stopPropagation(); e.preventDefault(); } }, true); /* «щелчок» от касания, открывшего панель, не должен её закрыть */ if (!document.fullscreenEnabled) $('fs').remove(); else $('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   const BARS = [['hp', '❤', '#e5484d'], ['food', '🍖', '#e89a3c'], ['water', '💧', '#4aa8ff'], ['warm', '🌡', '#cfe6ff'], ['stam', '⚡', '#f0d34a']]; $('bars').innerHTML = BARS.map(([k, i, c]) => `<div class="bar" title="${k}"><i>${i}</i><div><span id="b_${k}" style="background:${c}"></span></div></div>`).join('');
   const slotHTML = (s, i, on, hot) => `<div class="sl${on ? ' on' : ''}" data-i="${i}">${hot ? `<em>${i + 1}</em>` : ''}${s ? ITEMS[s.id].i : ''}${s && s.n > 1 ? `<b>${s.n}</b>` : ''}${s && s.d && ITEMS[s.id].dur ? `<u style="width:${Math.max(4, 44 * s.d / ITEMS[s.id].dur)}px"></u>` : ''}</div>`;
   let lastHot = '', panel = null, lb = 0;

@@ -1,6 +1,6 @@
 // Общий материал предметов (из горнолыжки): вершины несут цвет и тип материала; конструктор геометрии
 import * as THREE from 'three';
-import { U, SUN, mat, rng, ss, lerp, vnoise, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js?v=64290685';
+import { U, SUN, mat, rng, ss, lerp, vnoise, GLSL_COMMON, GLSL_SHADOW, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js?v=621d3891';
 export const M = { PAINT: 0, STEEL: 1, WOOD: 2, SNOW: 3, CONC: 4, GLASS: 5, FAB: 6, RUB: 7, ROCK: 9, GLOW: 10, LEAF: 11, FUR: 12 };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), m4 = () => new THREE.Matrix4();
 export const T = (x, y, z, ry = 0, rx = 0, rz = 0) => m4().compose(v3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), v3(1, 1, 1));

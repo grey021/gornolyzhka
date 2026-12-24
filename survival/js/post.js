@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { U, GLSL_COMMON, GLSL_VOUT, GLSL_FOUT, mat } from './common.js?v=64290685';
+import { U, GLSL_COMMON, GLSL_VOUT, GLSL_FOUT, mat } from './common.js?v=621d3891';
 const VS = `out vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0,1);}`;
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
 const tri = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g; };
