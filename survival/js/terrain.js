@@ -1,8 +1,8 @@
 // Рельеф мира 11.6 × 11.6 км: высоты, вода, маски (CPU + GPU), кольца геометрии вокруг камеры, дальние горы
-import { bin, bin16, CFG, P } from './net.js';
-import { GLSL_WATER } from './water.js';
+import { bin, bin16, CFG, P } from './net.js?v=621d3891';
+import { GLSL_WATER } from './water.js?v=621d3891';
 import * as THREE from 'three';
-import { U, CAPS, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js';
+import { U, CAPS, SUN0, WS, WN, MN, WCX, WCZ, WX0, WX1, WZ0, WZ1, FAR, N, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW, ss } from './common.js?v=621d3891';
 export let H, W, M, X, F; // высоты, уровень воды, маски (солнце, AO, снег, лес), берег/течение, дальние высоты
 const CELL = WS / WN;
 const bs = t => { const a = t * t, b = a * t; return [(1 - 3 * t + 3 * a - b) / 6, (4 - 6 * a + 3 * b) / 6, (1 + 3 * t + 3 * a - 3 * b) / 6, b / 6]; };

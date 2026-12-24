@@ -1,8 +1,8 @@
 // Игрок от первого лица: ходьба, бег, прыжок, плавание, столкновения с лесом, камнями и постройками; руки с инструментом
 import * as THREE from 'three';
-import { WX0, WX1, WZ0, WZ1 } from './common.js';
-import { hAt, gAt, wAt, snowAt } from './terrain.js';
-import { Builder, M, T, pool, propMat } from './mesh.js';
+import { WX0, WX1, WZ0, WZ1 } from './common.js?v=621d3891';
+import { hAt, gAt, wAt, snowAt } from './terrain.js?v=621d3891';
+import { Builder, M, T, pool, propMat } from './mesh.js?v=621d3891';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const EYE = 1.62, RAD = .34;
 

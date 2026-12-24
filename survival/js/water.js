@@ -1,6 +1,6 @@
 // Вода: озёра и реки. Кольца сетки вокруг камеры, высота из карты уровня, течение из карты берегов
 import * as THREE from 'three';
-import { U, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js';
+import { U, mat, GLSL_COMMON, GLSL_SHADOW, GLSL_TERRA, GLSL_VOUT, GLSL_FOUT, GLSL_SNOW } from './common.js?v=621d3891';
 
 export const GLSL_WATER = /* glsl */`
 float wlev(vec2 w,out float ok){vec2 c=nuv(w)*TN-.5;ivec2 i=ivec2(floor(c));vec2 f=c-vec2(i);float s=0.,ws=0.;
